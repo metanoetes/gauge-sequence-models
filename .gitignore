@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+.DS_Store
+*.aux
+*.log
+*.out
+*.blg
+*.toc
+*.bcf
+*.run.xml
+.modal.toml

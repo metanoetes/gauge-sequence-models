@@ -1,0 +1,87 @@
+\begin{thebibliography}{10}
+
+\bibitem{dao2024mamba2}
+Tri Dao and Albert Gu.
+\newblock Transformers are {SSM}s: Generalized models and efficient algorithms
+  through structured state space duality.
+\newblock In {\em ICML}, 2024.
+
+\bibitem{grazzi2025unlocking}
+Riccardo Grazzi, Julien Siems, J{\"o}rg K.~H. Franke, Arber Zela, Frank Hutter,
+  and Massimiliano Pontil.
+\newblock Unlocking state-tracking in linear {RNN}s through negative
+  eigenvalues.
+\newblock In {\em ICLR}, 2025.
+
+\bibitem{jia2026liessm}
+Zeyu Jia.
+\newblock Non-commutative lie-algebraic state-space models: Finite-division
+  variety laws, semidirect cascades, and gradient saddle escape.
+\newblock {\em arXiv preprint arXiv:2610.00329}, 2026.
+
+\bibitem{libner2026so3rope}
+Christian Libner, Chase van~de Geijn, Alexander~S. Ecker, and Maurice Weiler.
+\newblock {SO(3)-RoPE} for spherical transformers.
+\newblock In {\em NeurIPS Workshop: Representations for the Physical Sciences},
+  2026.
+
+\bibitem{merrill2024illusion}
+William Merrill, Jackson Petty, and Ashish Sabharwal.
+\newblock The illusion of state in state-space models.
+\newblock In {\em ICML}, 2024.
+
+\bibitem{ostmeier2024liere}
+Sophie Ostmeier, Brian Axelrod, Maya Varma, Michael~E. Moseley, Akshay~S.
+  Chaudhari, and Curtis Langlotz.
+\newblock {LieRE}: Lie rotational positional encodings.
+\newblock In {\em ICML}, 2025.
+
+\bibitem{rajpal2026lostinrotation}
+Rajit Rajpal, Cameron Barker, Benedict Leimkuhler, Elliot Crowley, and Henry
+  Gouk.
+\newblock Lost in rotation: Video world models cannot track {SO(3)} state.
+\newblock {\em arXiv preprint arXiv:2612.08128}, 2026.
+
+\bibitem{siems2025deltaproduct}
+Julien Siems, Timur Carstensen, Arber Zela, Frank Hutter, Massimiliano Pontil,
+  and Riccardo Grazzi.
+\newblock {DeltaProduct}: Improving state-tracking in linear {RNN}s via
+  householder products.
+\newblock In {\em NeurIPS}, 2025.
+
+\bibitem{su2024roformer}
+Jianlin Su, Murtadha Ahmed, Yu~Lu, Shengfeng Pan, Bo~Wen, and Yunfeng Liu.
+\newblock {RoFormer}: Enhanced transformer with rotary position embedding.
+\newblock {\em Neurocomputing}, 568:127063, 2024.
+
+\bibitem{yang2025gateddeltanet}
+Songlin Yang, Jan Kautz, and Ali Hatamizadeh.
+\newblock Gated delta networks: Improving {Mamba2} with delta rule.
+\newblock In {\em ICLR}, 2025.
+
+\bibitem{yang2025path}
+Songlin Yang, Yikang Shen, Kaiyue Wen, Shawn Tan, Mayank Mishra, Liliang Ren,
+  Rameswar Panda, and Yoon Kim.
+\newblock {PaTH} attention: Position encoding via accumulating householder
+  transformations.
+\newblock In {\em NeurIPS}, 2025.
+
+\bibitem{yang2024fla}
+Songlin Yang and Yu~Zhang.
+\newblock {FLA}: A triton-based library for hardware-efficient implementations
+  of linear attention mechanisms.
+\newblock \url{https://github.com/fla-org/flash-linear-attention}, 2024.
+
+\bibitem{yao2025geope}
+Yupu Yao and Bowen Yang.
+\newblock {GeoPE}: A unified geometric positional embedding for structured
+  tensors.
+\newblock {\em arXiv preprint arXiv:2512.04963}, 2025.
+
+\bibitem{zhang2026sfda}
+Tiantian Zhang.
+\newblock Semidirect fourier delta attention: Phase-controlled delta memory
+  with constructive chunk-{WY} kernels.
+\newblock {\em arXiv preprint arXiv:2607.11897}, 2026.
+
+\end{thebibliography}

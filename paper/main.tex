@@ -1,0 +1,69 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\definecolor{linkblue}{RGB}{24,78,138}
+\hypersetup{colorlinks=true, linkcolor=linkblue, citecolor=linkblue, urlcolor=linkblue}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Non-Abelian $SO(3)$ Parallel Transport Inside Unmodified Attention and Linear Recurrence}}
+\author{Peter Wei\\ \texttt{peterwei.org}}
+\date{December 2026 (Unified Unit A Working Draft --- Pre-Closing-Run Snapshot)}
+
+\begin{document}
+\emergencystretch=2.5em
+\maketitle
+
+\begin{abstract}
+Sequence models with diagonal or Abelian $SO(2)$ phase transport (RoPE, Mamba-2, Gated DeltaNet, SFDA) commute across steps and fail to track non-Abelian group state or $3\text{D}$ orientation over multi-axis trajectories. We show that exact non-Abelian $SO(3)\oplus 1$ parallel transport can be embedded into \textbf{100\% unmodified} softmax FlashAttention (\texttt{Gauge-RoPE}, $O(T)$ write-once KV cache) and \textbf{100\% unmodified} linear Gated DeltaNet (\texttt{Gauge-GDN}, $O(1)$ matrix state via \texttt{flash-linear-attention}) using one shared moving-frame conjugation and one fused Triton quaternion engine ($< 10^{-14}$ \texttt{fp64} parity; $0.81\text{--}0.87\times$ stock FLA flat to $64\text{k}$). Three findings emerge from unifying both memory families: (1) on alternating-group composition ($A_5$), representation learning and readout accessibility dissociate causally---both covariant \texttt{QKV} and \texttt{Q/K-only} softmax models discover sub-degree icosahedral irreps ($0.31^\circ/0.60^\circ$), yet \texttt{Q/K-only} collapses at readout while its pre-attention holonomy remains $100\%$ decodable through $L{=}512$; (2) inside fixed $O(1)$ linear memory on unseen $360^\circ$ visual panoramas, value-side transport (\texttt{V-only}) reverses softmax intuition by forming a steerable spherical hologram ($+3.1\text{--}3.5\text{ dB}$ over FLA/DeltaProduct/SFDA, $-4.4\text{ to }-4.9\text{ dB}$ under rank-1 abelianization), defining a clean $O(1)$-vs.-$O(T)$ Pareto frontier below \texttt{Gauge-RoPE}; and (3) a reconciled $124\text{M}$ language-modeling boundary shows that plain wall-clock RoPE and stock FLA GDN remain stronger on general English prose, establishing when non-Abelian memory pays off.
+\end{abstract}
+
+\section{Introduction}
+Autoregressive sequence models divide sharply between $O(T)$ softmax Transformers (high-precision associative recall, quadratic prefill, linearly growing KV cache) and $O(1)$ linear recurrent memories such as Mamba-2~\cite{dao2024mamba2} and Gated DeltaNet~\cite{yang2025gateddeltanet} (constant state, flat throughput past $64\text{k}$ tokens). Yet both families share a common algebraic limitation: standard positional phases (RoPE~\cite{su2024roformer}, SFDA~\cite{zhang2026sfda}) live in the Abelian group $SO(2)$, and diagonal decays commute. As established in formal state tracking~\cite{merrill2024illusion,grazzi2025unlocking,siems2025deltaproduct,jia2026liessm} and $3\text{D}$ video world modeling (\emph{Lost in Rotation}~\cite{rajpal2026lostinrotation}), commutative transitions cannot track path-ordered non-Abelian group products ($A_5$) or multi-axis $3\text{D}$ rotations ($SO(3)$).
+
+We present a unified moving-frame factorization that injects exact input-dependent $SO(3)\oplus 1$ parallel transport into \emph{both} $O(T)$ FlashAttention and $O(1)$ \texttt{flash-linear-attention}~\cite{yang2024fla} without modifying a single line of either hardware kernel. Unlike prior static geometric encodings (\texttt{LieRE}~\cite{ostmeier2024liere}, \texttt{GeoPE}~\cite{yao2025geope}, \texttt{SO(3)-RoPE}~\cite{libner2026so3rope}) or standalone Lie-algebraic SSMs (\texttt{Lie-SSM}~\cite{jia2026liessm}), our framework equips associative attention and rank-1 delta-rule matrix memory with sequential non-Abelian holonomies and directly compares $O(T)$ and $O(1)$ regimes on identical algorithmic, visual-$3\text{D}$, systems, and language-modeling benchmarks.
+
+\section{Unified Moving-Frame Gauge Transport}
+Partition head dimension $d_h$ (a multiple of $4$) into $B{=}d_h/4$ graded $1\oplus 3$ quaternion blocks $x=(x_0,\mathbf{x})\in\mathbb{R}\oplus\mathbb{R}^3$. For unit quaternions $G \in SU(2)^B$, the adjoint action $T_G(x) = G \otimes x \otimes G^*$ acts orthogonally as $1 \oplus R(G) \in \{1\}\times SO(3)$ ($T_G^\top = T_{G^*}$, $T_{G_1}T_{G_2} = T_{G_1 G_2}$). Given causal left-accumulated holonomies $G_t = U_t G_{t-1}$ ($G_0 = 1$), conjugating queries, keys, and values into the reference frame yields two exact unmodified-kernel reductions:
+
+\begin{proposition}[$O(T)$ Unmodified FlashAttention Reduction (\texttt{Gauge-RoPE})]
+Setting $\tilde{q}_t = T_{G_t^*} q_t$, $\tilde{k}_s = T_{G_s^*} k_s$, and $\tilde{v}_s = T_{G_s^*} v_s$ yields exact relative non-Abelian dot products $\langle \tilde{q}_t, \tilde{k}_s\rangle = \langle q_t, T_{G_t G_s^*} k_s\rangle$ and covariant value aggregation $y_t = T_{G_t}\sum_{s\le t}\alpha_{ts}\tilde{v}_s = \sum_{s\le t}\alpha_{ts} T_{G_t G_s^*} v_s$ with strictly write-once KV entries $(\tilde{k}_s,\tilde{v}_s)$ inside unmodified SDPA.
+\end{proposition}
+
+\begin{proposition}[$O(1)$ Unmodified Gated DeltaNet Reduction (\texttt{Gauge-GDN})]
+Let $M_t^- = \alpha_t T_{U_t^{(V)}} M_{t-1} T_{U_t^{(K)}}^\top$ and $M_t = M_t^- + \beta_t(v_t - M_t^- k_t)k_t^\top$ with scalar decay $\alpha_t \in (0,1)$ and $\beta_t \in (0,2)$. Under $\widetilde{M}_t = T_{(G_t^{(V)})^*} M_t T_{G_t^{(K)}}$ and $(\tilde{q}_t, \tilde{k}_t, \tilde{v}_t) = (T_{(G_t^{(K)})^*} q_t, T_{(G_t^{(K)})^*} k_t, T_{(G_t^{(V)})^*} v_t)$, $\widetilde{M}_t$ obeys the exact unmodified delta rule $\widetilde{M}_t = \alpha_t\widetilde{M}_{t-1} + \beta_t(\tilde{v}_t - \alpha_t\widetilde{M}_{t-1}\tilde{k}_t)\tilde{k}_t^\top$ with $y_t = T_{G_t^{(V)}}(\widetilde{M}_t \tilde{q}_t)$ ($< 10^{-13}$ \texttt{fp64} error).
+\end{proposition}
+
+\noindent\textbf{Lie Step Maps \& Fused Triton Engine.} We unify three verified step parameterizations in \texttt{gauge\_seq/quat\_ops.py}: (i) half-angle \texttt{quat\_exp} $U_t = (\cos(\|\boldsymbol{\omega}_t\|/2), \mathrm{sinc}(\|\boldsymbol{\omega}_t\|/2)\boldsymbol{\omega}_t/2)$ whose adjoint $SO(3)$ rotation angle is exact $\|\boldsymbol{\omega}_t\|$ (so radial clamping at $c{=}2.5$ strictly caps step angles below $2.5\text{ rad} < \pi$); (ii) 1-step conformal Cayley \texttt{quat\_cayley2} $\mathrm{Cay}_{\mathbb{H}}(\boldsymbol{\omega}_t/2)$ hitting $180^\circ$ at finite $\|\boldsymbol{\omega}_t\|{=}2$ (radial slope $0.500\times$ origin); and (iii) two-factor \texttt{quat\_cayley2x2} hitting $180^\circ$ at $\|\boldsymbol{\omega}^{(1)}\|{=}\|\boldsymbol{\omega}^{(2)}\|{=}2(\sqrt{2}-1)\approx 0.8284$ (slope $0.854\times$). Our fused Triton kernel (\texttt{triton\_quat.py}, \texttt{BLOCK\_T=128}, 3-level scan to $64\text{k}$) computes the exact closed-form $O(T)$ $\mathfrak{su}(2)$ VJP $S_t = \sum_{s=t}^T \mathrm{Im}(G_s^* \otimes \bar{G}_s)$, $\bar{U}_t = (G_t \otimes S_t)\otimes G_{t-1}^*$.
+
+\section{Mechanistic State Tracking: Representation vs.\ Readout \& Hybrid Lockout}
+Across matched $2$-layer models ($d{=}64, H{=}4$, $3\text{--}5$ seeds/arm; archived in \texttt{PROVENANCE.md}), unifying \texttt{Gauge-RoPE} and \texttt{Gauge-GDN} isolates three structural mechanisms:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Causal Representation-vs.-Readout Dissociation in Softmax ($A_5$):} Both \texttt{Gauge-RoPE} ($L_{192}{=}0.997$) and \texttt{SO(3) Q/K-only} ($L_{192}{=}0.013$) spontaneously discover sub-degree approximate icosahedral irreps ($0.31^\circ/0.60^\circ$). Yet when \texttt{Q/K-only} collapses, an $L_{16}$-calibrated pre-attention probe decodes its Layer-0 holonomy at $100.0\%$ through $L{=}512$ ($96.9\%$ at $L{=}2\text{k}$); exact $0^\circ$ generator substitution yields $0.0\text{ pp}$ recovery on \texttt{Q/K-only}, cross-swapping \texttt{Q/K-only}'s learned generators into frozen \texttt{Gauge-RoPE} reaches $99.7\%$, and disabling Value transport with $\alpha_{ts}$ bitwise frozen collapses \texttt{Gauge-RoPE} to $1.4\text{--}2.5\%$. On joint $A_5{+}\text{MQAR}$, $O(T)$ \texttt{Gauge-RoPE} ($0.962/0.804$) outperforms \texttt{PaTH}~\cite{yang2025path} ($0.093/0.040$), \texttt{GDN+NoPE} ($0.108/0.054$), and \texttt{DeltaProduct(2)+NoPE} ($0.733/0.469$).
+\item \textbf{Continuous $3\text{D}$ Loops, Equator Involutions, \& $A_5 \cup S_5$ Complementarity in $O(1)$ Memory:} On $3\text{D}$ multi-landmark loops (\texttt{sphere\_so3\_loop}), $O(1)$ \texttt{Gauge-GDN (V-Exp)} reaches $1.64^\circ{\pm}0.44^\circ$ ($99.5\%$ Ray@$5^\circ$) at $12\times$ horizon vs.\ $89.0^\circ$ for FLA/DeltaProduct/SFDA; \texttt{V-cay2x2} solves $180^\circ$ double swaps ($0.943/0.803$); and pairing $2$ NoPE heads with $2$ \texttt{Gauge-GDN} heads solves both $A_5$ (via $SO(3)$ gauge) and odd-permutation $S_5$ (via DeltaNet reflection) in one model.
+\item \textbf{Alpha-Collapse Lockout in Softmax-Linear Hybrids:} When co-trained on $A_5{+}\text{MQAR}$, softmax heads absorb easy associative recall and drive unconstrained linear GDN decays to $\alpha_{\min}{=}0.0006$, killing BPTT over group chains; bounding a single head to $\alpha_{\mathrm{slow}}\in[0.998,1.0]$ rescues composite $A_5{+}\text{MQAR}$ from $0.115/0.037$ to $0.531/0.459$ while preserving $0.995$ pure MQAR.
+\end{enumerate}
+
+\section{Real $360^\circ$ Visual World Models \& $O(T)$-vs.-$O(1)$ Systems Frontier}
+\noindent\textbf{Symmetric-Input $360^\circ$ Panoramas (Closing Slot \texttt{U1-G1}):} On $40$ unseen CC0 Poly Haven panoramas ($20$-view prefix + blind multi-axis rotations through $L{=}256$), $O(1)$ \texttt{V-only Gauge-GDN} ($64\text{ KB}$/layer state) beat stock FLA, \texttt{DeltaProduct(2)}, and Abelian \texttt{SFDA} by $+3.13\text{--}3.54\text{ dB}$ across $3/3$ seeds (paired $t$-95\% CIs strictly $>0$; \texttt{I2b} drop $-4.37\text{ to }-4.93\text{ dB}$) and beat \texttt{QK-only} on loop closure ($+1.16\text{ dB}$, CI $[+0.33,+2.00]$) by turning fixed linear memory into a steerable spherical hologram, while $O(T)$ \texttt{Gauge-RoPE} set the uncompressed ceiling ($20.69\text{ dB}$). To eliminate the layer-0 \texttt{x\_embed} skip asymmetry disclosed in predecessor \texttt{gauge-gdn v1.0.1}, \texttt{PREREG\_UNIFIED\_V1.md} (\texttt{U1-G1}) re-confirms all $8$ arms under strictly symmetric residual inputs (\texttt{SymmetricPanoramaWorldModel}) and half-angle \texttt{quat\_exp}.
+
+\noindent\textbf{$64\text{k}$ Training \& $T{=}1$ Stateful Decode Frontier (Closing Slot \texttt{U1-G2}):} In single-layer $d{=}2048, H{=}16, d_h{=}128$ H100 training, fused Triton \texttt{Gauge-GDN} sustains $0.81\text{--}0.87\times$ stock FLA ($1.00\text{--}1.07\text{M}$ tok/s flat to $64\text{k}$), overtaking $O(T)$ \texttt{Gauge-RoPE} by $1.96\text{--}2.11\times$ at $64\text{k}$. \texttt{PREREG\_UNIFIED\_V1.md} (\texttt{U1-G2}, \texttt{scripts/modal\_closing\_unit\_a.py}) pairs this with live $T{=}1$ stateful decode latency and allocated KV/state VRAM across $T_{\mathrm{ctx}}\in\{1\text{k},4\text{k},16\text{k},64\text{k}\}$ and $B\in\{1,8,16,32\}$.
+
+\section{Reconciled $124\text{M}$ Language-Modeling Boundary}
+Evaluating both families on identical $124\text{M}$ $85\%$ FineWeb-Edu $+ 15\%$ Python runs ($500\text{M}$ tokens, $0.2\times$ Chinchilla) yields one consistent boundary: neither non-Abelian family outperforms compute-matched standard baselines on general English prose. In softmax attention, equal-wall-clock standard RoPE ($3.4980$ FW 5M) edges all $SO(3)$ variants ($3.5090\text{--}3.5115$), and \texttt{SO(3) Q/K-only} beats covariant \texttt{QKV} on long-context recall; in $3{:}1$ linear hybrids, plain FLA GDN leads at $16\text{k}$ ($3.579$ vs.\ $3.625$), while hot ungated $SO(3)$ heads benefit from post-hoc rank-1 flattening (\texttt{I2b} $-0.051$ nats at $4\text{k}$). Across both families, value-side non-Abelian transport pays off sharply when memory must transport geometric or algebraic state ($A_5$, $3\text{D}$ views) rather than static lexical tokens.
+
+\section{Conclusion}
+One moving-frame conjugation unifies non-Abelian $SO(3)\oplus 1$ parallel transport across unmodified FlashAttention and unmodified \texttt{flash-linear-attention}, clarifying both when covariant value transport is causally required and where $O(1)$ steerable linear memory trades capacity for $64\text{k}$ streaming scalability.
+
+{\small
+\bibliographystyle{plain}
+\bibliography{references}
+}
+\end{document}

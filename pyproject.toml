@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gauge-seq"
+version = "0.1.0"
+description = "Non-Abelian SO(3) Parallel Transport Inside Unmodified Attention and Linear Recurrence (Gauge-RoPE + Gauge-GDN)"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Peter Wei" }]
+requires-python = ">=3.10"
+dependencies = [
+  "torch>=2.3",
+  "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["gauge_seq*"]

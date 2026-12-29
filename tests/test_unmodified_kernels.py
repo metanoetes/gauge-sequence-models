@@ -1,0 +1,110 @@
+"""Unit tests for Proposition 1 (Unmodified FLA Reduction), Softmax Gauge-RoPE, and T=1 Decode Parity."""
+
+from __future__ import annotations
+
+import pytest
+import torch
+import torch.nn.functional as F
+
+from gauge_seq import (
+    GaugeGDNLayer,
+    GaugeRoPELayer,
+    gated_deltanet_recurrence,
+    parallel_quat_scan,
+    quat_act_so3,
+    quat_exp,
+)
+
+
+def test_proposition1_exact_two_sided_gdn_reduction_fp64():
+    """Lab-frame M_t^- = alpha_t T_{U_v} M_{t-1} T_{U_k}^T must match unmodified GDN to < 1e-13 in fp64."""
+    torch.manual_seed(123)
+    B, H, T, Dh = 2, 2, 24, 16
+    B4 = Dh // 4
+    q = torch.randn(B, H, T, Dh, dtype=torch.float64)
+    k = F.normalize(torch.randn(B, H, T, Dh, dtype=torch.float64), dim=-1)
+    v = torch.randn(B, H, T, Dh, dtype=torch.float64)
+    alpha = torch.sigmoid(torch.randn(B, H, T, dtype=torch.float64) + 1.5)
+    beta = 1.6 * torch.sigmoid(torch.randn(B, H, T, dtype=torch.float64))
+
+    u_k = quat_exp(torch.randn(B, H, T, B4, 3, dtype=torch.float64) * 0.7)
+    u_v = quat_exp(torch.randn(B, H, T, B4, 3, dtype=torch.float64) * 0.7)
+    g_k = parallel_quat_scan(u_k)
+    g_v = parallel_quat_scan(u_v)
+
+    # Explicit lab-frame recurrence
+    M = torch.zeros(B, H, Dh, Dh, dtype=torch.float64)
+    y_lab = []
+    for t in range(T):
+        # Row conjugation by U_v, col conjugation by U_k
+        M_v = quat_act_so3(u_v[:, :, t].unsqueeze(2), M.transpose(-1, -2).contiguous(), conj=False).transpose(-1, -2).contiguous()
+        M_kv = quat_act_so3(u_k[:, :, t].unsqueeze(2), M_v, conj=False)
+        M_minus = alpha[:, :, t].unsqueeze(-1).unsqueeze(-1) * M_kv
+        pred = torch.einsum("bhvk,bhk->bhv", M_minus, k[:, :, t])
+        M = M_minus + torch.einsum("bhv,bhk->bhvk", beta[:, :, t].unsqueeze(-1) * (v[:, :, t] - pred), k[:, :, t])
+        y_lab.append(torch.einsum("bhvk,bhk->bhv", M, q[:, :, t]))
+    y_lab = torch.stack(y_lab, dim=2)
+
+    # Unmodified GDN in conjugated reference frame
+    q_t = quat_act_so3(g_k, q, conj=True)
+    k_t = quat_act_so3(g_k, k, conj=True)
+    v_t = quat_act_so3(g_v, v, conj=True)
+    y_tilde, M_tilde = gated_deltanet_recurrence(q_t, k_t, v_t, alpha, beta, return_final_state=True)
+    y_red = quat_act_so3(g_v, y_tilde, conj=False)
+
+    # Check both retrieval and final memory conjugation M == T_{G_v} M_tilde T_{G_k}^T
+    M_recon = quat_act_so3(g_v[:, :, -1].unsqueeze(2), M_tilde.transpose(-1, -2).contiguous(), conj=False).transpose(-1, -2).contiguous()
+    M_recon = quat_act_so3(g_k[:, :, -1].unsqueeze(2), M_recon, conj=False)
+
+    assert (y_lab - y_red).abs().max().item() < 1e-13
+    assert (M - M_recon).abs().max().item() < 1e-13
+
+
+@pytest.mark.parametrize("covariant_v", [True, False])
+@pytest.mark.parametrize("step_map", ["exp", "cayley2"])
+def test_gauge_rope_parallel_vs_t1_decode_parity(covariant_v: bool, step_map: str):
+    torch.manual_seed(0)
+    layer = GaugeRoPELayer(d_model=64, n_heads=4, n_vault_heads=1, covariant_v=covariant_v, step_map=step_map).eval()
+    x = torch.randn(2, 18, 64)
+    with torch.no_grad():
+        y_par = layer(x)
+        cache = layer.allocate_cache(2, 24, x.device, x.dtype)
+        y_dec = torch.cat([layer.step_decode(x[:, t : t + 1], cache)[0] for t in range(18)], dim=1)
+    assert (y_par - y_dec).abs().max().item() < 1e-5
+    assert cache.length == 18
+
+
+@pytest.mark.parametrize("mode", ["plain", "so2_qk", "qk_only", "v_only", "bimod", "rolesplit"])
+def test_gauge_gdn_parallel_vs_t1_decode_parity(mode: str):
+    torch.manual_seed(1)
+    layer = GaugeGDNLayer(d_model=64, n_heads=4, mode=mode, slow_alpha_heads=1).eval()
+    x = torch.randn(2, 18, 64)
+    with torch.no_grad():
+        y_par = layer(x, use_fla=False)
+        state = layer.allocate_state(2, x.device, x.dtype)
+        y_dec = torch.cat([layer.step_decode(x[:, t : t + 1], state)[0] for t in range(18)], dim=1)
+    assert (y_par - y_dec).abs().max().item() < 1e-5
+    # Verify O(1) state size is independent of T
+    assert state.allocated_bytes() == (
+        2 * 4 * 16 * 16 * 4
+        + (0 if state.g_k is None else state.g_k.nelement() * 4)
+        + (0 if state.g_v is None else state.g_v.nelement() * 4)
+        + (0 if state.theta_k is None else state.theta_k.nelement() * 4)
+    )
+
+
+def test_exact_causality_softmax_and_linear():
+    """Perturbing token `t_cut` must produce EXACT 0.0 change for all earlier outputs `t < t_cut`."""
+    torch.manual_seed(9)
+    x1 = torch.randn(2, 12, 64)
+    x2 = x1.clone()
+    x2[:, 7:, :] += 5.0
+    for layer in (
+        GaugeRoPELayer(64, 4, n_vault_heads=1).eval(),
+        GaugeGDNLayer(64, 4, mode="v_only").eval(),
+        GaugeGDNLayer(64, 4, mode="rolesplit").eval(),
+    ):
+        with torch.no_grad():
+            y1 = layer(x1)
+            y2 = layer(x2)
+        assert (y1[:, :7] - y2[:, :7]).abs().max().item() == 0.0
