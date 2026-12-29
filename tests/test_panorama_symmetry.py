@@ -66,6 +66,13 @@ def test_panorama_exact_causality_and_zero_dead_gradients(arm: str):
         y2 = m(z2, is_obs, dw2, use_fla=False)
     assert (y1[:, :6] - y2[:, :6]).abs().max().item() == 0.0
 
+    # Blind-rollout GT-leak check: perturbing z_obs on is_obs == 0 tokens must produce EXACT 0.0 change everywhere
+    z_blind = z1.clone()
+    z_blind[:, 4:] += 99.0
+    with torch.no_grad():
+        y_blind = m(z_blind, is_obs, dw1, use_fla=False)
+    assert (y1 - y_blind).abs().max().item() == 0.0
+
     m.train()
     loss = m(z1, is_obs, dw1, use_fla=False).pow(2).mean()
     loss.backward()

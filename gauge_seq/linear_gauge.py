@@ -185,7 +185,8 @@ class GaugeGDNLayer(nn.Module):
 
         self.o_proj = nn.Linear(d_model, d_model, bias=False)
         self.ko_mode: Optional[str] = None
-        self.ko_u1: Optional[torch.Tensor] = None
+        self.ko_u1: Optional[object] = None  # Tensor or {"k": Tensor, "v": Tensor}
+        self._last_omega: Optional[Dict[str, torch.Tensor]] = None
 
     def _compute_gates(self, x_norm: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         raw_a = self.alpha_proj(x_norm).transpose(1, 2).float()
@@ -200,11 +201,12 @@ class GaugeGDNLayer(nn.Module):
         beta = 2.0 * torch.sigmoid(self.beta_proj(x_norm).transpose(1, 2).float())
         return log_alpha, beta
 
-    def _proj_omega(self, proj: nn.Linear, x_gauge: torch.Tensor, n_h: int) -> torch.Tensor:
+    def _proj_omega(self, proj: nn.Linear, x_gauge: torch.Tensor, n_h: int, side: str = "v") -> torch.Tensor:
         B, T, _ = x_gauge.shape
         raw = proj(x_gauge).view(B, T, n_h, self.b4, 3).permute(0, 2, 1, 3, 4).contiguous()
         omega = smooth_norm_clamp(raw, max_norm=self.max_angle) if self.step_map == "exp" else raw
-        return apply_ko_omega(omega, self.ko_mode, self.ko_u1)
+        u1 = self.ko_u1.get(side) if isinstance(self.ko_u1, dict) else self.ko_u1
+        return apply_ko_omega(omega, self.ko_mode, u1)
 
     def _scan_omega(self, omega: torch.Tensor) -> torch.Tensor:
         if self.step_map == "exp":
@@ -228,6 +230,7 @@ class GaugeGDNLayer(nn.Module):
         log_alpha, beta = self._compute_gates(x_norm)
 
         g_v: Optional[torch.Tensor] = None
+        self._last_omega = {}
         if self.mode == "plain":
             q_t, k_t, v_t = q, k, v
         elif self.mode == "so2_qk":
@@ -237,22 +240,32 @@ class GaugeGDNLayer(nn.Module):
             k_t = apply_so2_graded(th, k, conj=True)
             v_t = v
         elif self.mode == "qk_only":
-            g_k = self._scan_omega(self._proj_omega(self.omega_k_proj, xg, self.n_qk))
+            wk = self._proj_omega(self.omega_k_proj, xg, self.n_qk, side="k")
+            self._last_omega["k"] = wk.detach()
+            g_k = self._scan_omega(wk)
             q_t, k_t = fast_quat_act_so3_pair(g_k, q, k, conj=True)
             v_t = v
         elif self.mode == "v_only":
-            g_v = self._scan_omega(self._proj_omega(self.omega_v_proj, xg, self.n_v))
+            wv = self._proj_omega(self.omega_v_proj, xg, self.n_v, side="v")
+            self._last_omega["v"] = wv.detach()
+            g_v = self._scan_omega(wv)
             q_t, k_t = q, k
             v_t = fast_quat_act_so3(g_v, v, conj=True)
         elif self.mode == "bimod":
-            g_k = self._scan_omega(self._proj_omega(self.omega_k_proj, xg, self.n_qk))
-            g_v = self._scan_omega(self._proj_omega(self.omega_v_proj, xg, self.n_v))
+            wk = self._proj_omega(self.omega_k_proj, xg, self.n_qk, side="k")
+            wv = self._proj_omega(self.omega_v_proj, xg, self.n_v, side="v")
+            self._last_omega["k"], self._last_omega["v"] = wk.detach(), wv.detach()
+            g_k = self._scan_omega(wk)
+            g_v = self._scan_omega(wv)
             q_t, k_t = fast_quat_act_so3_pair(g_k, q, k, conj=True)
             v_t = fast_quat_act_so3(g_v, v, conj=True)
         elif self.mode == "rolesplit":
             nv, nqk = self.n_vault, self.n_qk
-            g_k = self._scan_omega(self._proj_omega(self.omega_k_proj, xg, nqk))
-            g_v = self._scan_omega(self._proj_omega(self.omega_v_proj, xg, self.n_v))
+            wk = self._proj_omega(self.omega_k_proj, xg, nqk, side="k")
+            wv = self._proj_omega(self.omega_v_proj, xg, self.n_v, side="v")
+            self._last_omega["k"], self._last_omega["v"] = wk.detach(), wv.detach()
+            g_k = self._scan_omega(wk)
+            g_v = self._scan_omega(wv)
             q_qk, k_qk = fast_quat_act_so3_pair(g_k, q[:, nv : nv + nqk], k[:, nv : nv + nqk], conj=True)
             v_vo = fast_quat_act_so3(g_v, v[:, nv + nqk :], conj=True)
             q_t = torch.cat([q[:, :nv], q_qk, q[:, nv + nqk :]], dim=1)
@@ -289,8 +302,8 @@ class GaugeGDNLayer(nn.Module):
             theta_k = torch.zeros((batch_size, self.n_heads, 1, self.b4), device=device, dtype=torch.float32)
         return GaugeGDNState(M_tilde=M_tilde, g_k=g_k, g_v=g_v, theta_k=theta_k)
 
-    def _step_quat(self, proj: nn.Linear, xg_1: torch.Tensor, n_h: int, g_prev: torch.Tensor) -> torch.Tensor:
-        omega = self._proj_omega(proj, xg_1, n_h).float()
+    def _step_quat(self, proj: nn.Linear, xg_1: torch.Tensor, n_h: int, g_prev: torch.Tensor, side: str = "v") -> torch.Tensor:
+        omega = self._proj_omega(proj, xg_1, n_h, side=side).float()
         u = quat_exp(omega, half_angle=self.half_angle) if self.step_map == "exp" else quat_cayley2(omega)
         return quat_normalize(quat_mul(u, g_prev))
 

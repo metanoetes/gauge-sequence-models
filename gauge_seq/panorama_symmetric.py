@@ -234,11 +234,36 @@ class SymmetricPanoramaWorldModel(nn.Module):
     def count_parameters(self) -> int:
         return sum(p.numel() for p in self.parameters() if p.requires_grad)
 
-    def set_knockout(self, ko_mode: Optional[str], u1_per_layer: Optional[List[torch.Tensor]] = None) -> None:
+    def set_knockout(self, ko_mode: Optional[str], u1_per_layer: Optional[List[object]] = None) -> None:
         for i, blk in enumerate(self.blocks):
             if hasattr(blk.mixer, "ko_mode"):
                 blk.mixer.ko_mode = ko_mode
-                blk.mixer.ko_u1 = None if u1_per_layer is None else u1_per_layer[i]
+                blk.mixer.ko_u1 = None if (u1_per_layer is None or i >= len(u1_per_layer)) else u1_per_layer[i]
+
+    def build_param_groups(self, weight_decay: float = 1e-2) -> List[Dict[str, object]]:
+        """Zero weight decay on Lie-algebra generators, norms, gates, and biases."""
+        decay, no_decay = [], []
+        for name, p in self.named_parameters():
+            if not p.requires_grad:
+                continue
+            if (
+                "omega_" in name
+                or "theta_proj" in name
+                or "norm" in name
+                or "embed_gate" in name
+                or name.endswith(".bias")
+                or p.ndim < 2
+            ):
+                no_decay.append(p)
+            else:
+                decay.append(p)
+        return [{"params": decay, "weight_decay": weight_decay}, {"params": no_decay, "weight_decay": 0.0}]
+
+    def collect_last_omegas(self) -> List[Dict[str, torch.Tensor]]:
+        out: List[Dict[str, torch.Tensor]] = []
+        for blk in self.blocks:
+            out.append(getattr(blk.mixer, "_last_omega", None) or {})
+        return out
 
     def forward(
         self,
@@ -247,9 +272,10 @@ class SymmetricPanoramaWorldModel(nn.Module):
         d_omega: torch.Tensor,
         use_fla: bool = True,
     ) -> torch.Tensor:
-        # Orthogonal unit-RMS visual + action input embedding (identical for all 8 arms)
-        z_scaled = z_obs / math.sqrt(float(z_obs.shape[-1]))
-        act_feats = torch.cat([is_obs.unsqueeze(-1), (1.0 - is_obs).unsqueeze(-1), d_omega], dim=-1)
+        # Strictly zero out z_obs on blind rollout steps (is_obs == 0 -> ZERO GT leak!)
+        is_obs_3d = is_obs.unsqueeze(-1) if is_obs.dim() == 2 else is_obs
+        z_scaled = (z_obs * is_obs_3d) / math.sqrt(float(z_obs.shape[-1]))
+        act_feats = torch.cat([is_obs_3d, 1.0 - is_obs_3d, d_omega], dim=-1)
         x_embed = torch.cat([self.z_proj(z_scaled), self.act_proj(act_feats)], dim=-1)
         x = x_embed
         for blk in self.blocks:

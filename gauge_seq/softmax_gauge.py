@@ -81,6 +81,7 @@ class GaugeRoPELayer(nn.Module):
 
         self.ko_mode: Optional[str] = None
         self.ko_u1: Optional[torch.Tensor] = None
+        self._last_omega: Optional[Dict[str, torch.Tensor]] = None
 
     def _compute_omega(self, x_gauge: torch.Tensor) -> torch.Tensor:
         B, T, _ = x_gauge.shape
@@ -105,6 +106,7 @@ class GaugeRoPELayer(nn.Module):
         q, k, v = self.qkv(x_norm).view(B, T, 3, self.n_heads, self.d_head).permute(2, 0, 3, 1, 4).unbind(dim=0)
 
         omega = self._compute_omega(xg)
+        self._last_omega = {"na": omega.detach()}
         g = self._scan_holonomy(omega)
 
         nv = self.n_vault
