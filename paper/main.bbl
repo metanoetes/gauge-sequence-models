@@ -1,17 +1,47 @@
 \begin{thebibliography}{10}
 
+\bibitem{arora2023zoology}
+Simran Arora, Sabri Eyuboglu, Aman Timalsina, Isys Johnson, Michael Poli, James
+  Zou, Atri Rudra, and Christopher R{\'e}.
+\newblock Zoology: Measuring and improving recall in efficient language models.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2024.
+
+\bibitem{barrington1989bounded}
+David~A. Barrington.
+\newblock Bounded-width polynomial-size branching programs recognize exactly
+  those languages in $\mathrm{NC}^1$.
+\newblock {\em Journal of Computer and System Sciences}, 38(1):150--164, 1989.
+
+\bibitem{brandoit2026nfsm}
+Julien Brandoit, Arthur Fyon, Thomas Braipson, Thomas Clara, Fran{\c{c}}ois
+  De~Geeter, Pierre Sacr{\'e}, Damien Ernst, and Guillaume Drion.
+\newblock Length-independent state tracking under a parallel scan.
+\newblock {\em arXiv preprint arXiv:2609.32447}, 2026.
+
 \bibitem{dao2024mamba2}
 Tri Dao and Albert Gu.
 \newblock Transformers are {SSM}s: Generalized models and efficient algorithms
   through structured state space duality.
-\newblock In {\em ICML}, 2024.
+\newblock In {\em International Conference on Machine Learning (ICML)}, 2024.
+
+\bibitem{godavarti2026accumulated}
+Mahesh Godavarti.
+\newblock Why do accumulated transformations extrapolate?
+\newblock {\em arXiv preprint arXiv:2606.24975}, 2026.
 
 \bibitem{grazzi2025unlocking}
 Riccardo Grazzi, Julien Siems, J{\"o}rg K.~H. Franke, Arber Zela, Frank Hutter,
   and Massimiliano Pontil.
 \newblock Unlocking state-tracking in linear {RNN}s through negative
   eigenvalues.
-\newblock In {\em ICLR}, 2025.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2025.
+
+\bibitem{ji2025gaugeattention}
+Zhongping Ji.
+\newblock {GaugeAttention}: Holonomic self-attention in curved space.
+\newblock {\em arXiv preprint arXiv:2506.07405}, 2025.
 
 \bibitem{jia2026liessm}
 Zeyu Jia.
@@ -24,17 +54,32 @@ Christian Libner, Chase van~de Geijn, Alexander~S. Ecker, and Maurice Weiler.
 \newblock {SO(3)-RoPE} for spherical transformers.
 \newblock In {\em NeurIPS Workshop: Representations for the Physical Sciences},
   2026.
+\newblock arXiv:2610.06229.
 
 \bibitem{merrill2024illusion}
 William Merrill, Jackson Petty, and Ashish Sabharwal.
 \newblock The illusion of state in state-space models.
-\newblock In {\em ICML}, 2024.
+\newblock In {\em International Conference on Machine Learning (ICML)}, 2024.
+
+\bibitem{nakanishi2025ssmax}
+Ken~M. Nakanishi.
+\newblock Scalable-softmax is superior for attention.
+\newblock {\em arXiv preprint arXiv:2501.19399}, 2025.
 
 \bibitem{ostmeier2024liere}
 Sophie Ostmeier, Brian Axelrod, Maya Varma, Michael~E. Moseley, Akshay~S.
   Chaudhari, and Curtis Langlotz.
 \newblock {LieRE}: Lie rotational positional encodings.
-\newblock In {\em ICML}, 2025.
+\newblock In {\em International Conference on Machine Learning (ICML)}, 2025.
+\newblock arXiv:2406.10322.
+
+\bibitem{penedo2024fineweb}
+Guilherme Penedo, Hynek Kydl{\'i}{\v{c}}ek, Loubna Ben~Allal, Anton Lozhkov,
+  Margaret Mitchell, Colin Raffel, Leandro von Werra, and Thomas Wolf.
+\newblock The {FineWeb} datasets: Decanting the web for the finest text data at
+  scale.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)
+  Datasets and Benchmarks Track}, 2024.
 
 \bibitem{rajpal2026lostinrotation}
 Rajit Rajpal, Cameron Barker, Benedict Leimkuhler, Elliot Crowley, and Henry
@@ -42,12 +87,21 @@ Rajit Rajpal, Cameron Barker, Benedict Leimkuhler, Elliot Crowley, and Henry
 \newblock Lost in rotation: Video world models cannot track {SO(3)} state.
 \newblock {\em arXiv preprint arXiv:2612.08128}, 2026.
 
+\bibitem{shah2024flashattention3}
+Jay Shah, Ganesh Bikshandi, Ying Zhang, Vijay Thakkar, Pradeep Ramani, and Tri
+  Dao.
+\newblock {FlashAttention-3}: Fast and accurate attention with asynchrony and
+  low-precision.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  2024.
+
 \bibitem{siems2025deltaproduct}
 Julien Siems, Timur Carstensen, Arber Zela, Frank Hutter, Massimiliano Pontil,
   and Riccardo Grazzi.
 \newblock {DeltaProduct}: Improving state-tracking in linear {RNN}s via
   householder products.
-\newblock In {\em NeurIPS}, 2025.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  2025.
 
 \bibitem{su2024roformer}
 Jianlin Su, Murtadha Ahmed, Yu~Lu, Shengfeng Pan, Bo~Wen, and Yunfeng Liu.
@@ -57,14 +111,17 @@ Jianlin Su, Murtadha Ahmed, Yu~Lu, Shengfeng Pan, Bo~Wen, and Yunfeng Liu.
 \bibitem{yang2025gateddeltanet}
 Songlin Yang, Jan Kautz, and Ali Hatamizadeh.
 \newblock Gated delta networks: Improving {Mamba2} with delta rule.
-\newblock In {\em ICLR}, 2025.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2025.
 
 \bibitem{yang2025path}
 Songlin Yang, Yikang Shen, Kaiyue Wen, Shawn Tan, Mayank Mishra, Liliang Ren,
   Rameswar Panda, and Yoon Kim.
 \newblock {PaTH} attention: Position encoding via accumulating householder
   transformations.
-\newblock In {\em NeurIPS}, 2025.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  2025.
+\newblock arXiv:2505.16381.
 
 \bibitem{yang2024fla}
 Songlin Yang and Yu~Zhang.
@@ -83,5 +140,11 @@ Tiantian Zhang.
 \newblock Semidirect fourier delta attention: Phase-controlled delta memory
   with constructive chunk-{WY} kernels.
 \newblock {\em arXiv preprint arXiv:2607.11897}, 2026.
+
+\bibitem{zhang2026cosets}
+Zhiyu Zhang and Yupeng Li.
+\newblock Tracking states or tracking cosets? an algebraic account of learned
+  state tracking.
+\newblock {\em arXiv preprint arXiv:2609.29951}, 2026.
 
 \end{thebibliography}
