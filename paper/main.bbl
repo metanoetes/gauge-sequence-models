@@ -25,6 +25,11 @@ Tri Dao and Albert Gu.
   through structured state space duality.
 \newblock In {\em International Conference on Machine Learning (ICML)}, 2024.
 
+\bibitem{dekker1971floating}
+Theodorus~Jozef Dekker.
+\newblock A floating-point technique for extending the available precision.
+\newblock {\em Numerische Mathematik}, 18(3):224--242, 1971.
+
 \bibitem{godavarti2026accumulated}
 Mahesh Godavarti.
 \newblock Why do accumulated transformations extrapolate?
@@ -107,6 +112,13 @@ Julien Siems, Timur Carstensen, Arber Zela, Frank Hutter, Massimiliano Pontil,
 Jianlin Su, Murtadha Ahmed, Yu~Lu, Shengfeng Pan, Bo~Wen, and Yunfeng Liu.
 \newblock {RoFormer}: Enhanced transformer with rotary position embedding.
 \newblock {\em Neurocomputing}, 568:127063, 2024.
+
+\bibitem{wei2026helical}
+Peter Wei.
+\newblock Helical state-gated rotary position embeddings: Event-driven phase
+  transport inside unmodified {FlashAttention}.
+\newblock \url{https://github.com/metanoetes/state-gated-rope}, 2026.
+\newblock Release v0.6.11.
 
 \bibitem{yang2025gateddeltanet}
 Songlin Yang, Jan Kautz, and Ali Hatamizadeh.

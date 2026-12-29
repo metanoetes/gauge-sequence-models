@@ -168,3 +168,59 @@ def test_gqa_gauge_rope_and_fused_pair_parity():
     assert (dg_p - g2.grad).abs().max().item() < 1e-13
     assert (dq_p - q2.grad).abs().max().item() < 1e-13
     assert (dk_p - k2.grad).abs().max().item() < 1e-13
+
+
+def test_step_decode_mutates_holonomy_buffers_inplace():
+    """Verify `GaugeGDNLayer.step_decode` mutates `g_k`, `g_v`, `theta_k`, and `M_tilde` in-place for CUDAGraphs."""
+    torch.manual_seed(31)
+    x = torch.randn(2, 1, 64)
+    for mode in ("so2_qk", "qk_only", "v_only", "bimod", "rolesplit"):
+        layer = GaugeGDNLayer(d_model=64, n_heads=4, mode=mode).eval()
+        state = layer.allocate_state(2, x.device, x.dtype, state_dtype=torch.float32)
+        ptrs_before = (
+            state.M_tilde.data_ptr(),
+            None if state.g_k is None else state.g_k.data_ptr(),
+            None if state.g_v is None else state.g_v.data_ptr(),
+            None if state.theta_k is None else state.theta_k.data_ptr(),
+        )
+        gk_old = None if state.g_k is None else state.g_k.clone()
+        gv_old = None if state.g_v is None else state.g_v.clone()
+        th_old = None if state.theta_k is None else state.theta_k.clone()
+        with torch.no_grad():
+            layer.step_decode(x, state)
+        ptrs_after = (
+            state.M_tilde.data_ptr(),
+            None if state.g_k is None else state.g_k.data_ptr(),
+            None if state.g_v is None else state.g_v.data_ptr(),
+            None if state.theta_k is None else state.theta_k.data_ptr(),
+        )
+        assert ptrs_before == ptrs_after, f"Buffer reallocated instead of in-place update for mode={mode}"
+        if gk_old is not None:
+            assert (state.g_k - gk_old).abs().max().item() > 1e-6
+        if gv_old is not None:
+            assert (state.g_v - gv_old).abs().max().item() > 1e-6
+        if th_old is not None:
+            assert (state.theta_k - th_old).abs().max().item() > 1e-6
+
+
+def test_gate_only_prenorm_controls_matched_params_and_finite():
+    """Verify gate-only pre-norm controls add zero parameters (identical d_ff) and run cleanly."""
+    from gauge_seq.panorama_symmetric import SymmetricPanoramaWorldModel
+
+    torch.manual_seed(37)
+    for base_arm, ctrl_arm in (
+        ("gdn_pure", "gdn_pure_gate_prenorm"),
+        ("deltaproduct2_pure", "deltaproduct2_pure_gate_prenorm"),
+    ):
+        m_base = SymmetricPanoramaWorldModel(arm=base_arm, latent_dim=64, d_model=64, n_heads=4, n_layers=2, base_d_ff=128)
+        m_ctrl = SymmetricPanoramaWorldModel(arm=ctrl_arm, latent_dim=64, d_model=64, n_heads=4, n_layers=2, base_d_ff=128)
+        assert m_base.d_ff == m_ctrl.d_ff
+        assert m_base.count_parameters() == m_ctrl.count_parameters()
+        z = torch.randn(2, 10, 64)
+        is_obs = torch.ones(2, 10)
+        is_obs[:, 5:] = 0.0
+        dw = torch.randn(2, 10, 3) * 0.2
+        out = m_ctrl(z, is_obs, dw, use_fla=False)
+        assert out.shape == (2, 10, 64) and torch.isfinite(out).all()
+        out.pow(2).mean().backward()
+        assert all(torch.isfinite(p.grad).all() for p in m_ctrl.parameters() if p.grad is not None)

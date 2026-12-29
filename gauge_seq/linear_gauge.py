@@ -335,31 +335,54 @@ class GaugeGDNLayer(nn.Module):
         elif self.mode == "so2_qk":
             assert state.theta_k is not None
             d_th = 4.0 * torch.atan(0.5 * self.theta_proj(xg).view(B, 1, self.n_heads, self.b4).permute(0, 2, 1, 3).float())
-            state.theta_k = state.theta_k + d_th
+            if torch.is_grad_enabled():
+                state.theta_k = state.theta_k + d_th
+            else:
+                state.theta_k.add_(d_th)
             q_t = apply_so2_graded(state.theta_k, q, conj=True)
             k_t = apply_so2_graded(state.theta_k, k, conj=True)
             v_t = v
         elif self.mode == "qk_only":
             assert state.g_k is not None
-            state.g_k = self._step_quat(self.omega_k_proj, xg, self.n_qk, state.g_k, side="k")
+            g_k_new = self._step_quat(self.omega_k_proj, xg, self.n_qk, state.g_k, side="k")
+            if torch.is_grad_enabled():
+                state.g_k = g_k_new
+            else:
+                state.g_k.copy_(g_k_new)
             q_t, k_t = fast_quat_act_so3_pair(state.g_k, q, k, conj=True)
             v_t = v
         elif self.mode == "v_only":
             assert state.g_v is not None
-            state.g_v = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v, side="v")
+            g_v_new = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v, side="v")
+            if torch.is_grad_enabled():
+                state.g_v = g_v_new
+            else:
+                state.g_v.copy_(g_v_new)
             q_t, k_t = q, k
             v_t = fast_quat_act_so3(state.g_v, v, conj=True)
         elif self.mode == "bimod":
             assert state.g_k is not None and state.g_v is not None
-            state.g_k = self._step_quat(self.omega_k_proj, xg, self.n_qk, state.g_k, side="k")
-            state.g_v = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v, side="v")
+            g_k_new = self._step_quat(self.omega_k_proj, xg, self.n_qk, state.g_k, side="k")
+            g_v_new = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v, side="v")
+            if torch.is_grad_enabled():
+                state.g_k = g_k_new
+                state.g_v = g_v_new
+            else:
+                state.g_k.copy_(g_k_new)
+                state.g_v.copy_(g_v_new)
             q_t, k_t = fast_quat_act_so3_pair(state.g_k, q, k, conj=True)
             v_t = fast_quat_act_so3(state.g_v, v, conj=True)
         elif self.mode == "rolesplit":
             assert state.g_k is not None and state.g_v is not None
             nv, nqk = self.n_vault, self.n_qk
-            state.g_k = self._step_quat(self.omega_k_proj, xg, nqk, state.g_k, side="k")
-            state.g_v = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v, side="v")
+            g_k_new = self._step_quat(self.omega_k_proj, xg, nqk, state.g_k, side="k")
+            g_v_new = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v, side="v")
+            if torch.is_grad_enabled():
+                state.g_k = g_k_new
+                state.g_v = g_v_new
+            else:
+                state.g_k.copy_(g_k_new)
+                state.g_v.copy_(g_v_new)
             q_qk, k_qk = fast_quat_act_so3_pair(state.g_k, q[:, nv : nv + nqk], k[:, nv : nv + nqk], conj=True)
             v_vo = fast_quat_act_so3(state.g_v, v[:, nv + nqk :], conj=True)
             q_t = torch.cat([q[:, :nv], q_qk, q[:, nv + nqk :]], dim=1)

@@ -559,6 +559,9 @@ class _FusedQuatActSO3Fn(torch.autograd.Function):
         ctx.use_triton = use_triton
         if use_triton:
             gc, xc = g.contiguous(), x.contiguous()
+            assert gc.numel() == xc.numel(), (
+                f"Expected g and x to have identical numel for SO(3)+1 action, got {gc.numel()} vs {xc.numel()}"
+            )
             y = torch.empty_like(xc)
             n_blks = gc.numel() // 4
             BLOCK_N = 256
@@ -604,6 +607,10 @@ class _FusedQuatActSO3PairFn(torch.autograd.Function):
         ctx.use_triton = use_triton
         if use_triton:
             gc, qc, kc = g.contiguous(), q.contiguous(), k.contiguous()
+            assert gc.numel() == qc.numel() == kc.numel(), (
+                f"Expected g, q, k to have identical numel for SO(3)+1 pair action, "
+                f"got {gc.numel()}, {qc.numel()}, {kc.numel()}"
+            )
             yq = torch.empty_like(qc)
             yk = torch.empty_like(kc)
             n_blks = gc.numel() // 4

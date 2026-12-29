@@ -165,7 +165,7 @@ class PreNormInputGDNLayer(nn.Module):
 
 
 class PreNormInputDeltaProduct2Layer(nn.Module):
-    """Reviewer control: stock `deltaproduct2_pure` given explicit pre-norm residual `x_in` alongside `x_norm`."""
+    """Legacy v1.1.0 control: stock `deltaproduct2_pure` given explicit pre-norm residual `x_in` alongside `x_norm`."""
 
     def __init__(self, d_model: int, n_heads: int) -> None:
         super().__init__()
@@ -177,6 +177,56 @@ class PreNormInputDeltaProduct2Layer(nn.Module):
         xg = x_norm if x_gauge is None else x_gauge
         x_aug = x_norm + self.prenorm_scale(xg)
         return self.base(x_aug, x_gauge=xg, use_fla=use_fla)
+
+
+class GatePreNormGDNLayer(nn.Module):
+    """Exact gate-only pre-norm control: `q,k,v` read post-RMSNorm `x_norm`; ONLY bounded `alpha,beta` gates read pre-norm `x_in`.
+
+    Zero extra parameters (identical `d_ff = 1360` to `gdn_pure`) and bounded gate outputs prevent the
+    unbounded QKV pre-norm blowup observed in `PreNormInputDeltaProduct2Layer`.
+    """
+
+    def __init__(self, d_model: int, n_heads: int) -> None:
+        super().__init__()
+        self.base = GaugeGDNLayer(d_model, n_heads, mode="plain")
+
+    def forward(self, x_norm: torch.Tensor, x_gauge: Optional[torch.Tensor] = None, use_fla: bool = True) -> torch.Tensor:
+        from .linear_gauge import run_unmodified_gdn
+
+        B, T, D = x_norm.shape
+        xg = x_norm if x_gauge is None else x_gauge
+        q, k, v = self.base.qkv(x_norm).view(B, T, 3, self.base.n_heads, self.base.d_head).permute(2, 0, 3, 1, 4).unbind(dim=0)
+        q = F.normalize(F.silu(q), p=2.0, dim=-1, eps=1e-6)
+        k = F.normalize(F.silu(k), p=2.0, dim=-1, eps=1e-6)
+        v = F.silu(v)
+        log_alpha, beta = self.base._compute_gates(xg)
+        y = run_unmodified_gdn(q, k, v, log_alpha, beta, use_fla=use_fla)
+        return self.base.o_proj(y.transpose(1, 2).contiguous().view(B, T, D))
+
+
+class GatePreNormDeltaProduct2Layer(nn.Module):
+    """Exact gate-only pre-norm control for `DeltaProduct(2)`: `q,k,v` read `x_norm`; ONLY bounded `alpha,beta` read pre-norm `x_in`.
+
+    Zero extra parameters (identical `d_ff` to `deltaproduct2_pure`).
+    """
+
+    def __init__(self, d_model: int, n_heads: int) -> None:
+        super().__init__()
+        self.base = DeltaProduct2Layer(d_model, n_heads)
+
+    def forward(self, x_norm: torch.Tensor, x_gauge: Optional[torch.Tensor] = None, use_fla: bool = True) -> torch.Tensor:
+        B, T, D = x_norm.shape
+        xg = x_norm if x_gauge is None else x_gauge
+        q, k1, v1 = self.base.qkv(x_norm).view(B, T, 3, self.base.n_heads, self.base.d_head).permute(2, 0, 3, 1, 4).unbind(dim=0)
+        k2, v2 = self.base.kv2(x_norm).view(B, T, 2, self.base.n_heads, self.base.d_head).permute(2, 0, 3, 1, 4).unbind(dim=0)
+        q = F.normalize(F.silu(q), p=2.0, dim=-1, eps=1e-6)
+        k1 = F.normalize(F.silu(k1), p=2.0, dim=-1, eps=1e-6)
+        k2 = F.normalize(F.silu(k2), p=2.0, dim=-1, eps=1e-6)
+        v1, v2 = F.silu(v1), F.silu(v2)
+        log_alpha = -F.softplus(-self.base.alpha_proj(xg).transpose(1, 2).float())
+        betas = 2.0 * torch.sigmoid(self.base.beta_proj(xg).view(B, T, 2, self.base.n_heads).permute(2, 0, 3, 1).float())
+        out = run_deltaproduct2_fla(q, k1, v1, betas[0], k2, v2, betas[1], log_alpha, use_fla=use_fla)
+        return self.base.o_proj(out.transpose(1, 2).contiguous().view(B, T, D))
 
 
 def _build_mixer(arm: str, d_model: int, n_heads: int, window_size: int = 24) -> nn.Module:
@@ -192,6 +242,10 @@ def _build_mixer(arm: str, d_model: int, n_heads: int, window_size: int = 24) ->
         return PreNormInputGDNLayer(d_model, n_heads)
     if arm == "deltaproduct2_pure_prenorm":
         return PreNormInputDeltaProduct2Layer(d_model, n_heads)
+    if arm == "gdn_pure_gate_prenorm":
+        return GatePreNormGDNLayer(d_model, n_heads)
+    if arm == "deltaproduct2_pure_gate_prenorm":
+        return GatePreNormDeltaProduct2Layer(d_model, n_heads)
     if arm == "sfda_abelian_qk":
         return GaugeGDNLayer(d_model, n_heads, mode="so2_qk")
     if arm == "gauge_gdn_qk_exp":
