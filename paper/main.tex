@@ -1,7 +1,8 @@
 \documentclass[11pt]{article}
-\usepackage[margin=0.92in]{geometry}
+\usepackage[margin=0.88in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
+\usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{xcolor}
 \usepackage{microtype}
@@ -15,55 +16,300 @@
 
 \title{\textbf{Non-Abelian $SO(3)$ Parallel Transport Inside Unmodified Attention and Linear Recurrence}}
 \author{Peter Wei\\ \texttt{peterwei.org}}
-\date{December 2026 (Unified Unit A Working Draft --- Pre-Closing-Run Snapshot)}
+\date{December 2026}
 
 \begin{document}
 \emergencystretch=2.5em
 \maketitle
 
 \begin{abstract}
-Sequence models with diagonal or Abelian $SO(2)$ phase transport (RoPE, Mamba-2, Gated DeltaNet, SFDA) commute across steps and fail to track non-Abelian group state or $3\text{D}$ orientation over multi-axis trajectories. We show that exact non-Abelian $SO(3)\oplus 1$ parallel transport can be embedded into \textbf{100\% unmodified} softmax FlashAttention (\texttt{Gauge-RoPE}, $O(T)$ write-once KV cache) and \textbf{100\% unmodified} linear Gated DeltaNet (\texttt{Gauge-GDN}, $O(1)$ matrix state via \texttt{flash-linear-attention}) using one shared moving-frame conjugation and one fused Triton quaternion engine ($< 10^{-14}$ \texttt{fp64} parity; $0.81\text{--}0.87\times$ stock FLA flat to $64\text{k}$). Three findings emerge from unifying both memory families: (1) on alternating-group composition ($A_5$), representation learning and readout accessibility dissociate causally---both covariant \texttt{QKV} and \texttt{Q/K-only} softmax models discover sub-degree icosahedral irreps ($0.31^\circ/0.60^\circ$), yet \texttt{Q/K-only} collapses at readout while its pre-attention holonomy remains $100\%$ decodable through $L{=}512$; (2) inside fixed $O(1)$ linear memory on unseen $360^\circ$ visual panoramas, value-side transport (\texttt{V-only}) reverses softmax intuition by forming a steerable spherical hologram ($+3.1\text{--}3.5\text{ dB}$ over FLA/DeltaProduct/SFDA, $-4.4\text{ to }-4.9\text{ dB}$ under rank-1 abelianization), defining a clean $O(1)$-vs.-$O(T)$ Pareto frontier below \texttt{Gauge-RoPE}; and (3) a reconciled $124\text{M}$ language-modeling boundary shows that plain wall-clock RoPE and stock FLA GDN remain stronger on general English prose, establishing when non-Abelian memory pays off.
+Sequence models equipped with diagonal decays or Abelian $SO(2)$ phase transport (RoPE, Mamba-2, Gated DeltaNet, SFDA) commute across steps and fail to track non-Abelian group state ($A_5$) or multi-axis $3\text{D}$ orientation ($SO(3)$). We prove that exact input-dependent $SO(3)\oplus 1$ parallel transport can be embedded into \textbf{100\% unmodified} softmax FlashAttention (\texttt{Gauge-RoPE}, $O(T)$ write-once KV cache) and \textbf{100\% unmodified} linear Gated DeltaNet (\texttt{Gauge-GDN}, $O(1)$ matrix state via \texttt{flash-linear-attention}) through one shared moving-frame conjugation and one fused Triton quaternion engine ($< 10^{-13}$ \texttt{fp64} parity; $1.27{\times}10^{-6}$ live H100 Triton scan error; $0.81\text{--}0.87\times$ stock FLA flat to $64\text{k}$). Unifying both memory families reveals four concrete empirical laws: (1)~in softmax attention on $A_5$, representation learning and readout accessibility dissociate causally---both covariant \texttt{QKV} and \texttt{Q/K}-only discover sub-degree icosahedral irreps ($0.31^\circ/0.60^\circ$), yet \texttt{Q/K}-only collapses live ($1.3\%$) while its pre-attention holonomy stays $100\%$ decodable through $L{=}512$ and cross-swapping into frozen covariant readout restores $99.7\%$; (2)~inside fixed $O(1)$ linear memory on $40$ unseen real $360^\circ$ panoramas under strictly symmetric residual inputs and half-angle $SO(3)$ clamping ($<2.5\text{ rad}<\pi$), value-side transport (\texttt{V-only} and \texttt{Role-Split}) reverses softmax intuition by forming a steerable spherical hologram that beats stock FLA, \texttt{DeltaProduct(2)}, and Abelian \texttt{SFDA} by $\mathbf{+3.10\text{ to }+3.59\text{ dB}}$ ($3/3$ seeds, all paired $t$-95\% CIs strictly $>0$; \texttt{I2b} drop $-3.50\text{ to }-4.80\text{ dB}$) and beats \texttt{QK-only} by $\mathbf{+1.66\text{ to }+2.12\text{ dB}}$, capturing $\sim 73\%$ of the gain to uncompressed $O(T)$ \texttt{Gauge-RoPE} inside $64\text{ KB}$/layer constant state; (3)~on live H100 $T{=}1$ autoregressive decoding ($d{=}2048, H{=}16, d_h{=}128$), $O(1)$ \texttt{Gauge-GDN} overtakes $O(T)$ \texttt{Gauge-RoPE} at $B{=}8, T{=}64\text{k}$ ($1.26\text{ vs.\ }1.64\text{ ms}$) and reaches $\mathbf{4.62{\times}}$ faster latency ($1.26\text{ vs.\ }5.84\text{ ms}$) with $\mathbf{1{,}008{\times}}$ smaller KV/state VRAM ($0.381\text{ vs.\ }384.05\text{ GB}$ at $24\text{L}$) at $B{=}32, T{=}64\text{k}$; and (4)~a reconciled $124\text{M}$ language-modeling boundary shows that standard RoPE and plain FLA GDN remain stronger on general English prose, establishing cleanly when non-Abelian memory pays off.
 \end{abstract}
 
+% ===========================================================================
 \section{Introduction}
-Autoregressive sequence models divide sharply between $O(T)$ softmax Transformers (high-precision associative recall, quadratic prefill, linearly growing KV cache) and $O(1)$ linear recurrent memories such as Mamba-2~\cite{dao2024mamba2} and Gated DeltaNet~\cite{yang2025gateddeltanet} (constant state, flat throughput past $64\text{k}$ tokens). Yet both families share a common algebraic limitation: standard positional phases (RoPE~\cite{su2024roformer}, SFDA~\cite{zhang2026sfda}) live in the Abelian group $SO(2)$, and diagonal decays commute. As established in formal state tracking~\cite{merrill2024illusion,grazzi2025unlocking,siems2025deltaproduct,jia2026liessm} and $3\text{D}$ video world modeling (\emph{Lost in Rotation}~\cite{rajpal2026lostinrotation}), commutative transitions cannot track path-ordered non-Abelian group products ($A_5$) or multi-axis $3\text{D}$ rotations ($SO(3)$).
+\label{sec:intro}
 
-We present a unified moving-frame factorization that injects exact input-dependent $SO(3)\oplus 1$ parallel transport into \emph{both} $O(T)$ FlashAttention and $O(1)$ \texttt{flash-linear-attention}~\cite{yang2024fla} without modifying a single line of either hardware kernel. Unlike prior static geometric encodings (\texttt{LieRE}~\cite{ostmeier2024liere}, \texttt{GeoPE}~\cite{yao2025geope}, \texttt{SO(3)-RoPE}~\cite{libner2026so3rope}) or standalone Lie-algebraic SSMs (\texttt{Lie-SSM}~\cite{jia2026liessm}), our framework equips associative attention and rank-1 delta-rule matrix memory with sequential non-Abelian holonomies and directly compares $O(T)$ and $O(1)$ regimes on identical algorithmic, visual-$3\text{D}$, systems, and language-modeling benchmarks.
+Modern sequence architectures divide sharply between $O(T)$ softmax Transformers~\cite{su2024roformer,shah2024flashattention3}---offering uncompressed associative recall~\cite{arora2023zoology} at quadratic prefill cost and linearly growing KV-cache memory---and $O(1)$ linear recurrent memories such as Mamba-2~\cite{dao2024mamba2}, Gated DeltaNet (\texttt{GDN})~\cite{yang2025gateddeltanet}, DeltaProduct~\cite{siems2025deltaproduct}, and Semidirect Fourier Delta Attention (\texttt{SFDA})~\cite{zhang2026sfda}, which sustain flat throughput past $64\text{k}$ tokens via chunked hardware kernels~\cite{yang2024fla}. Despite their architectural differences, both families share a common algebraic limitation: standard rotary phases ($SO(2)$) and diagonal decays commute across steps. As shown in formal state tracking~\cite{barrington1989bounded,merrill2024illusion,grazzi2025unlocking,jia2026liessm} and $3\text{D}$ spatial world modeling (\emph{Lost in Rotation}~\cite{rajpal2026lostinrotation}), commutative transitions cannot track path-ordered non-Abelian group compositions ($A_5$) or continuous multi-axis $3\text{D}$ rotations ($SO(3)$).
 
-\section{Unified Moving-Frame Gauge Transport}
-Partition head dimension $d_h$ (a multiple of $4$) into $B{=}d_h/4$ graded $1\oplus 3$ quaternion blocks $x=(x_0,\mathbf{x})\in\mathbb{R}\oplus\mathbb{R}^3$. For unit quaternions $G \in SU(2)^B$, the adjoint action $T_G(x) = G \otimes x \otimes G^*$ acts orthogonally as $1 \oplus R(G) \in \{1\}\times SO(3)$ ($T_G^\top = T_{G^*}$, $T_{G_1}T_{G_2} = T_{G_1 G_2}$). Given causal left-accumulated holonomies $G_t = U_t G_{t-1}$ ($G_0 = 1$), conjugating queries, keys, and values into the reference frame yields two exact unmodified-kernel reductions:
+We show that a \emph{single} moving-frame gauge conjugation injects exact input-dependent $SO(3)\oplus 1$ parallel transport into \textbf{both} $O(T)$ FlashAttention (\texttt{Gauge-RoPE}) and $O(1)$ \texttt{flash-linear-attention} (\texttt{Gauge-GDN}) without modifying a single line of either kernel. Concurrent work by Jia~\cite{jia2026liessm} (\texttt{Lie-SSM}) independently introduced non-Abelian $SO(3)/SU(2)$ parallel scans inside standalone state-space models and proved finite-division variety laws for $A_5/S_5$, while Godavarti~\cite{godavarti2026accumulated} analyzed why accumulated transformations extrapolate in attention. Building alongside those advances, our unified framework makes four distinct contributions:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{One Unmodified-Kernel Conjugation Across Both Memory Families (\S\ref{sec:theory}):} Propositions~\ref{prop:gauge_rope}--\ref{prop:vjp} prove exact reduction of non-Abelian $SO(3)\oplus 1$ transport to 100\% unmodified SDPA (write-once KV cache) and 100\% unmodified \texttt{fla.ops.\allowbreak gated\_delta\_rule.\allowbreak chunk\_gated\_delta\_rule}, backed by a single fused 3-level Triton quaternion engine (\texttt{BLOCK\_T=128}, closed-form $O(T)$ $\mathfrak{su}(2)$ VJP, $1.27{\times}10^{-6}$ live H100 parity vs.\ \texttt{fp64}).
+\item \textbf{Mechanistic Disentanglement of Representation, Readout, Drift, \& Lockout (\S\ref{sec:mechanistic}):} Across $320+$ controlled $2$-layer runs ($A_5, S_5$, $180^\circ$ involutions, continuous $3\text{D}$ landmark loops, and joint $A_5{+}\text{MQAR}$), we causally separate internal representation discovery from readout accessibility in softmax attention, identify two general engineering hazards (\emph{Pre-Norm Scale Erasure} and \emph{Rank-Nullity Tokenization}), resolve $180^\circ$ Cayley equator stalls via two-factor \texttt{quat\_cayley2x2}, and diagnose exploratory \emph{Alpha-Collapse Lockout} in softmax-linear hybrids.
+\item \textbf{Strictly Symmetric $360^\circ$ Real-Pixel World Models \& Live $T{=}1$ Decode Frontier (\S\ref{sec:panorama}--\ref{sec:systems}):} On $40$ unseen CC0 Poly Haven $360^\circ$ panoramas under strictly symmetric residual inputs (\texttt{U1-G1}), $O(1)$ steerable \texttt{V-only Gauge-GDN} reverses softmax intuition to beat \texttt{QK-only} and every non-$SO(3)$ baseline inside $64\text{ KB}$/layer state below $O(T)$ \texttt{Gauge-RoPE}. On live H100 $T{=}1$ autoregressive decoding (\texttt{U1-G2}, $d{=}2048, H{=}16, d_h{=}128$), $O(1)$ \texttt{Gauge-GDN} crosses over faster than $O(T)$ \texttt{Gauge-RoPE} at $B{=}8, T{=}64\text{k}$ and delivers $\mathbf{4.62{\times}}$ higher decode throughput with $\mathbf{1{,}008{\times}}$ smaller KV/state VRAM at $B{=}32, T{=}64\text{k}$.
+\item \textbf{Reconciled $124\text{M}$ Language-Modeling Domain Boundary (\S\ref{sec:lm}):} Auditing both families on identical $124\text{M}$ FineWeb-Edu $+$ Python runs ($500\text{M}$ tokens) yields one consistent boundary: equal-wall-clock standard RoPE and stock FLA GDN remain stronger on general English prose, reconciling opposing \texttt{I2b} knockout signs across EMA-gated softmax vs.\ ungated linear hybrids.
+\end{enumerate}
+
+% ===========================================================================
+\section{Unified Moving-Frame Gauge Transport \& Fused Triton Engine}
+\label{sec:theory}
+
+\subsection{Graded $1\oplus 3$ Adjoint Action \& Exact Kernel Reductions}
+Partition head dimension $d_h$ (a multiple of $4$) into $B = d_h / 4$ graded $1 \oplus 3$ blocks $x = (x_0, \mathbf{x}) \in \mathbb{R} \oplus \mathbb{R}^3$, identified with quaternions $x_0 + x_1 i + x_2 j + x_3 k \in \mathbb{H}$. For any unit quaternion $G \in SU(2) \cong S^3$, the adjoint representation $T_G(x) = G \otimes x \otimes G^*$ acts orthogonally on $\mathbb{R}^4$ as $1 \oplus R(G) \in \{1\} \times SO(3)$ (preserving scalar content $x_0$ and rotating $\mathbf{x} \in \mathbb{R}^3$), satisfies $T_G^\top = T_{G^*}$ and $T_{G_1} \circ T_{G_2} = T_{G_1 G_2}$, and extends block-diagonally to $SO(d_h)$. Given causal left-accumulated holonomies $G_t = U_t G_{t-1}$ ($G_0 = 1$), conjugating inputs into the reference frame yields two exact unmodified-kernel reductions (proofs in Appendix~\ref{app:proofs}):
 
 \begin{proposition}[$O(T)$ Unmodified FlashAttention Reduction (\texttt{Gauge-RoPE})]
-Setting $\tilde{q}_t = T_{G_t^*} q_t$, $\tilde{k}_s = T_{G_s^*} k_s$, and $\tilde{v}_s = T_{G_s^*} v_s$ yields exact relative non-Abelian dot products $\langle \tilde{q}_t, \tilde{k}_s\rangle = \langle q_t, T_{G_t G_s^*} k_s\rangle$ and covariant value aggregation $y_t = T_{G_t}\sum_{s\le t}\alpha_{ts}\tilde{v}_s = \sum_{s\le t}\alpha_{ts} T_{G_t G_s^*} v_s$ with strictly write-once KV entries $(\tilde{k}_s,\tilde{v}_s)$ inside unmodified SDPA.
+\label{prop:gauge_rope}
+Setting $\tilde{q}_t = T_{G_t^*} q_t$, $\tilde{k}_s = T_{G_s^*} k_s$, and $\tilde{v}_s = T_{G_s^*} v_s$ yields exact relative non-Abelian dot products and covariant value transport inside 100\% unmodified SDPA:
+\begin{equation}
+\langle \tilde{q}_t, \tilde{k}_s \rangle = \langle q_t,\, T_{G_t G_s^*} k_s \rangle, \qquad
+y_t = T_{G_t}\!\left(\sum_{s\le t} \alpha_{ts} \tilde{v}_s\right) = \sum_{s\le t} \alpha_{ts}\, T_{G_t G_s^*} v_s,
+\label{eq:gauge_rope}
+\end{equation}
+where $G_t G_s^* = U_t U_{t-1}\cdots U_{s+1}$. Because $(\tilde{k}_s, \tilde{v}_s)$ depends solely on position $s$, the KV cache is strictly write-once and immutable. Omitting $T_{G_s^*}$ on $V$ and $T_{G_t}$ on $y_t$ yields the \texttt{Q/K}-only toggle.
 \end{proposition}
 
 \begin{proposition}[$O(1)$ Unmodified Gated DeltaNet Reduction (\texttt{Gauge-GDN})]
-Let $M_t^- = \alpha_t T_{U_t^{(V)}} M_{t-1} T_{U_t^{(K)}}^\top$ and $M_t = M_t^- + \beta_t(v_t - M_t^- k_t)k_t^\top$ with scalar decay $\alpha_t \in (0,1)$ and $\beta_t \in (0,2)$. Under $\widetilde{M}_t = T_{(G_t^{(V)})^*} M_t T_{G_t^{(K)}}$ and $(\tilde{q}_t, \tilde{k}_t, \tilde{v}_t) = (T_{(G_t^{(K)})^*} q_t, T_{(G_t^{(K)})^*} k_t, T_{(G_t^{(V)})^*} v_t)$, $\widetilde{M}_t$ obeys the exact unmodified delta rule $\widetilde{M}_t = \alpha_t\widetilde{M}_{t-1} + \beta_t(\tilde{v}_t - \alpha_t\widetilde{M}_{t-1}\tilde{k}_t)\tilde{k}_t^\top$ with $y_t = T_{G_t^{(V)}}(\widetilde{M}_t \tilde{q}_t)$ ($< 10^{-13}$ \texttt{fp64} error).
+\label{prop:gauge_gdn}
+Let $M_t \in \mathbb{R}^{d_v \times d_k}$ evolve under the lab-frame two-sided covariant delta rule with step holonomies $U_t^{(K)}, U_t^{(V)} \in SU(2)^B$, scalar decay $\alpha_t \in (0, 1)$, and delta step $\beta_t \in (0, 2)$:
+\begin{equation}
+M_t^- = \alpha_t\, T_{U_t^{(V)}} M_{t-1} T_{U_t^{(K)}}^\top, \qquad
+M_t = M_t^- + \beta_t (v_t - M_t^- k_t) k_t^\top, \qquad y_t = M_t q_t.
+\label{eq:lab_gdn}
+\end{equation}
+Under reference-frame conjugation $\widetilde{M}_t = T_{(G_t^{(V)})^*} M_t T_{G_t^{(K)}}$ with $\tilde{q}_t = T_{(G_t^{(K)})^*} q_t$, $\tilde{k}_t = T_{(G_t^{(K)})^*} k_t$, and $\tilde{v}_t = T_{(G_t^{(V)})^*} v_t$, $\widetilde{M}_t$ obeys the exact unmodified scalar-gated delta rule
+\begin{equation}
+\widetilde{M}_t = \alpha_t \widetilde{M}_{t-1} + \beta_t (\tilde{v}_t - \alpha_t \widetilde{M}_{t-1} \tilde{k}_t)\tilde{k}_t^\top, \quad \tilde{y}_t = \widetilde{M}_t \tilde{q}_t, \quad y_t = T_{G_t^{(V)}} \tilde{y}_t = M_t q_t.
+\label{eq:unmod_gdn}
+\end{equation}
 \end{proposition}
 
-\noindent\textbf{Lie Step Maps \& Fused Triton Engine.} We unify three verified step parameterizations in \texttt{gauge\_seq/quat\_ops.py}: (i) half-angle \texttt{quat\_exp} $U_t = (\cos(\|\boldsymbol{\omega}_t\|/2), \mathrm{sinc}(\|\boldsymbol{\omega}_t\|/2)\boldsymbol{\omega}_t/2)$ whose adjoint $SO(3)$ rotation angle is exact $\|\boldsymbol{\omega}_t\|$ (so radial clamping at $c{=}2.5$ strictly caps step angles below $2.5\text{ rad} < \pi$); (ii) 1-step conformal Cayley \texttt{quat\_cayley2} $\mathrm{Cay}_{\mathbb{H}}(\boldsymbol{\omega}_t/2)$ hitting $180^\circ$ at finite $\|\boldsymbol{\omega}_t\|{=}2$ (radial slope $0.500\times$ origin); and (iii) two-factor \texttt{quat\_cayley2x2} hitting $180^\circ$ at $\|\boldsymbol{\omega}^{(1)}\|{=}\|\boldsymbol{\omega}^{(2)}\|{=}2(\sqrt{2}-1)\approx 0.8284$ (slope $0.854\times$). Our fused Triton kernel (\texttt{triton\_quat.py}, \texttt{BLOCK\_T=128}, 3-level scan to $64\text{k}$) computes the exact closed-form $O(T)$ $\mathfrak{su}(2)$ VJP $S_t = \sum_{s=t}^T \mathrm{Im}(G_s^* \otimes \bar{G}_s)$, $\bar{U}_t = (G_t \otimes S_t)\otimes G_{t-1}^*$.
+Orthogonality preserves $\|\tilde{k}_t\|_2 = \|k_t\|_2$ identically, retaining exact Householder stability of $(I - \beta_t \tilde{k}_t \tilde{k}_t^\top)$ for $\beta_t \in (0, 2)$~\cite{yang2025gateddeltanet,grazzi2025unlocking}. Across $T{=}256$ random non-commuting $SO(3)$ steps in \texttt{fp64}, Proposition~\ref{prop:gauge_gdn} matches explicit lab-frame evolution~\eqref{eq:lab_gdn} to $\mathbf{4.77{\times}10^{-15}}$ max memory error ($< 10^{-13}$ retrieval error) and $\mathbf{0.999984}$ \texttt{bf16} H100 cosine wrapping unmodified \texttt{fla.ops.\allowbreak gated\_delta\_rule.\allowbreak chunk\_gated\_delta\_rule}. Setting either side to identity yields four modes inside one kernel: \texttt{V-only} ($U^{(K)}{=}I$), \texttt{QK-only} ($U^{(V)}{=}I$), \texttt{Bimod} (both active), and \texttt{Role-Split} (partitioning heads into unrotated \textbf{Vault}, \textbf{QK-$SO(3)$}, and \textbf{V-$SO(3)$} groups).
 
-\section{Mechanistic State Tracking: Representation vs.\ Readout \& Hybrid Lockout}
-Across matched $2$-layer models ($d{=}64, H{=}4$, $3\text{--}5$ seeds/arm; archived in \texttt{PROVENANCE.md}), unifying \texttt{Gauge-RoPE} and \texttt{Gauge-GDN} isolates three structural mechanisms:
+\subsection{Three Lie Step Parameterizations \& Fused Triton Engine}
+Mapping $\boldsymbol{\omega}_t \in \mathfrak{so}(3)$ to $U_t \in SU(2)$ requires matching step geometry to task topology (\texttt{gauge\_seq/\allowbreak quat\_ops.py}):
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
-\item \textbf{Causal Representation-vs.-Readout Dissociation in Softmax ($A_5$):} Both \texttt{Gauge-RoPE} ($L_{192}{=}0.997$) and \texttt{SO(3) Q/K-only} ($L_{192}{=}0.013$) spontaneously discover sub-degree approximate icosahedral irreps ($0.31^\circ/0.60^\circ$). Yet when \texttt{Q/K-only} collapses, an $L_{16}$-calibrated pre-attention probe decodes its Layer-0 holonomy at $100.0\%$ through $L{=}512$ ($96.9\%$ at $L{=}2\text{k}$); exact $0^\circ$ generator substitution yields $0.0\text{ pp}$ recovery on \texttt{Q/K-only}, cross-swapping \texttt{Q/K-only}'s learned generators into frozen \texttt{Gauge-RoPE} reaches $99.7\%$, and disabling Value transport with $\alpha_{ts}$ bitwise frozen collapses \texttt{Gauge-RoPE} to $1.4\text{--}2.5\%$. On joint $A_5{+}\text{MQAR}$, $O(T)$ \texttt{Gauge-RoPE} ($0.962/0.804$) outperforms \texttt{PaTH}~\cite{yang2025path} ($0.093/0.040$), \texttt{GDN+NoPE} ($0.108/0.054$), and \texttt{DeltaProduct(2)+NoPE} ($0.733/0.469$).
-\item \textbf{Continuous $3\text{D}$ Loops, Equator Involutions, \& $A_5 \cup S_5$ Complementarity in $O(1)$ Memory:} On $3\text{D}$ multi-landmark loops (\texttt{sphere\_so3\_loop}), $O(1)$ \texttt{Gauge-GDN (V-Exp)} reaches $1.64^\circ{\pm}0.44^\circ$ ($99.5\%$ Ray@$5^\circ$) at $12\times$ horizon vs.\ $89.0^\circ$ for FLA/DeltaProduct/SFDA; \texttt{V-cay2x2} solves $180^\circ$ double swaps ($0.943/0.803$); and pairing $2$ NoPE heads with $2$ \texttt{Gauge-GDN} heads solves both $A_5$ (via $SO(3)$ gauge) and odd-permutation $S_5$ (via DeltaNet reflection) in one model.
-\item \textbf{Alpha-Collapse Lockout in Softmax-Linear Hybrids:} When co-trained on $A_5{+}\text{MQAR}$, softmax heads absorb easy associative recall and drive unconstrained linear GDN decays to $\alpha_{\min}{=}0.0006$, killing BPTT over group chains; bounding a single head to $\alpha_{\mathrm{slow}}\in[0.998,1.0]$ rescues composite $A_5{+}\text{MQAR}$ from $0.115/0.037$ to $0.531/0.459$ while preserving $0.995$ pure MQAR.
+\item \textbf{Half-Angle Exponential (\texttt{quat\_exp}, default):} $U_t = (\cos\frac{\theta_t}{2},\, \mathrm{sinc}\frac{\theta_t}{2}\cdot\frac{\boldsymbol{\omega}_t}{2})$ with $\theta_t{=}\|\boldsymbol{\omega}_t\|$, paired with radial clamping $\hat{\boldsymbol{\omega}}_t = c\tanh(\theta_t/c)\,\boldsymbol{\omega}_t/\theta_t$. Because the adjoint action rotates by $2\arccos(U_{t,0})$, half-angle parameterization makes the physical $SO(3)$ rotation angle equal to exact $\|\boldsymbol{\omega}_t\|$, so $c{=}2.5$ strictly caps step angles below $2.5\text{ rad} < \pi$ (resolving the factor-of-$2$ $286^\circ$ wrap disclosed in predecessor \texttt{gauge-gdn v1.0.1}).
+\item \textbf{Conformal Cayley (\texttt{quat\_cayley2}):} $U_t = (1 - \tfrac{1}{4}\|\boldsymbol{\omega}_t\|^2 + \boldsymbol{\omega}_t)/(1 + \tfrac{1}{4}\|\boldsymbol{\omega}_t\|^2)$. Zero trigonometry, conformal condition number $\kappa \equiv 1$, hitting $180^\circ$ ($U_{t,0}{=}0$) at finite $\|\boldsymbol{\omega}_t\|{=}2$ (radial slope $0.500\times$ origin) and approaching $360^\circ{=}I$ as $\|\boldsymbol{\omega}_t\|\to\infty$.
+\item \textbf{Two-Factor Conformal Cayley (\texttt{quat\_cayley2x2}):} $U_t = \mathrm{Cay}_{\mathbb{H}}(\boldsymbol{\omega}_t^{(2)}/2)\,\mathrm{Cay}_{\mathbb{H}}(\boldsymbol{\omega}_t^{(1)}/2)$, hitting exact $180^\circ$ involutions at small equal norms $\|\boldsymbol{\omega}^{(1)}\|{=}\|\boldsymbol{\omega}^{(2)}\|{=}2(\sqrt{2}-1)\approx 0.8284$ (radial slope $0.854\times$ origin), avoiding equator optimization stalls on discrete double-transposition groups.
 \end{enumerate}
 
-\section{Real $360^\circ$ Visual World Models \& $O(T)$-vs.-$O(1)$ Systems Frontier}
-\noindent\textbf{Symmetric-Input $360^\circ$ Panoramas (Closing Slot \texttt{U1-G1}):} On $40$ unseen CC0 Poly Haven panoramas ($20$-view prefix + blind multi-axis rotations through $L{=}256$), $O(1)$ \texttt{V-only Gauge-GDN} ($64\text{ KB}$/layer state) beat stock FLA, \texttt{DeltaProduct(2)}, and Abelian \texttt{SFDA} by $+3.13\text{--}3.54\text{ dB}$ across $3/3$ seeds (paired $t$-95\% CIs strictly $>0$; \texttt{I2b} drop $-4.37\text{ to }-4.93\text{ dB}$) and beat \texttt{QK-only} on loop closure ($+1.16\text{ dB}$, CI $[+0.33,+2.00]$) by turning fixed linear memory into a steerable spherical hologram, while $O(T)$ \texttt{Gauge-RoPE} set the uncompressed ceiling ($20.69\text{ dB}$). To eliminate the layer-0 \texttt{x\_embed} skip asymmetry disclosed in predecessor \texttt{gauge-gdn v1.0.1}, \texttt{PREREG\_UNIFIED\_V1.md} (\texttt{U1-G1}) re-confirms all $8$ arms under strictly symmetric residual inputs (\texttt{SymmetricPanoramaWorldModel}) and half-angle \texttt{quat\_exp}.
+\begin{proposition}[Exact $O(T)$ Non-Commutative $\mathfrak{su}(2)$ Backward Adjoint]
+\label{prop:vjp}
+For causal left-accumulated holonomies $G_t = U_t G_{t-1}$ and upstream cotangents $\bar{G}_t = \partial\mathcal{L}/\partial G_t$, the exact reverse-mode gradient with respect to every step quaternion $U_t$ requires one $O(T)$ reverse cumulative sum in $\mathfrak{su}(2) \cong \mathrm{Im}(\mathbb{H})$:
+\begin{equation}
+S_t = \sum_{s=t}^{T} \mathrm{Im}\!\left(G_s^* \otimes \bar{G}_s\right), \qquad \bar{U}_t = \left(G_t \otimes S_t\right) \otimes G_{t-1}^*.
+\label{eq:vjp}
+\end{equation}
+\end{proposition}
 
-\noindent\textbf{$64\text{k}$ Training \& $T{=}1$ Stateful Decode Frontier (Closing Slot \texttt{U1-G2}):} In single-layer $d{=}2048, H{=}16, d_h{=}128$ H100 training, fused Triton \texttt{Gauge-GDN} sustains $0.81\text{--}0.87\times$ stock FLA ($1.00\text{--}1.07\text{M}$ tok/s flat to $64\text{k}$), overtaking $O(T)$ \texttt{Gauge-RoPE} by $1.96\text{--}2.11\times$ at $64\text{k}$. \texttt{PREREG\_UNIFIED\_V1.md} (\texttt{U1-G2}, \texttt{scripts/modal\_closing\_unit\_a.py}) pairs this with live $T{=}1$ stateful decode latency and allocated KV/state VRAM across $T_{\mathrm{ctx}}\in\{1\text{k},4\text{k},16\text{k},64\text{k}\}$ and $B\in\{1,8,16,32\}$.
+Our fused Triton engine (\texttt{gauge\_seq/triton\_quat.py}) combines \texttt{quat\_exp} with a 3-level \texttt{tl.associative\_scan} (\texttt{BLOCK\_T=128}, scaling to $T{=}65{,}536$ in \texttt{fp32}), the closed-form VJP~\eqref{eq:vjp}, and 18-FLOP Rodrigues \texttt{fast\_quat\_act\_so3} / fused \texttt{Q+K} kernels. On live H100 (\texttt{U1-G2}, $T{=}512$ vs.\ exact \texttt{fp64}), half-angle Triton achieves $\mathbf{1.27{\times}10^{-6}}$ scan max error, $\mathbf{7.85{\times}10^{-6}}$ action max error, $\mathbf{9.41{\times}10^{-7}}$ $\partial\boldsymbol{\omega}$ rel.\ error, and $\mathbf{7.70{\times}10^{-7}}$ $\partial x$ rel.\ error.
 
-\section{Reconciled $124\text{M}$ Language-Modeling Boundary}
-Evaluating both families on identical $124\text{M}$ $85\%$ FineWeb-Edu $+ 15\%$ Python runs ($500\text{M}$ tokens, $0.2\times$ Chinchilla) yields one consistent boundary: neither non-Abelian family outperforms compute-matched standard baselines on general English prose. In softmax attention, equal-wall-clock standard RoPE ($3.4980$ FW 5M) edges all $SO(3)$ variants ($3.5090\text{--}3.5115$), and \texttt{SO(3) Q/K-only} beats covariant \texttt{QKV} on long-context recall; in $3{:}1$ linear hybrids, plain FLA GDN leads at $16\text{k}$ ($3.579$ vs.\ $3.625$), while hot ungated $SO(3)$ heads benefit from post-hoc rank-1 flattening (\texttt{I2b} $-0.051$ nats at $4\text{k}$). Across both families, value-side non-Abelian transport pays off sharply when memory must transport geometric or algebraic state ($A_5$, $3\text{D}$ views) rather than static lexical tokens.
+% ===========================================================================
+\section{Mechanistic State Tracking: Representation vs.\ Readout \& $O(1)$ Dynamics}
+\label{sec:mechanistic}
 
-\section{Conclusion}
-One moving-frame conjugation unifies non-Abelian $SO(3)\oplus 1$ parallel transport across unmodified FlashAttention and unmodified \texttt{flash-linear-attention}, clarifying both when covariant value transport is causally required and where $O(1)$ steerable linear memory trades capacity for $64\text{k}$ streaming scalability.
+Across parameter-matched $2$-layer models ($d{=}64, H{=}4, d_h{=}16$, $78\text{k}\text{--}90\text{k}$ params, $3\text{--}5$ seeds/arm; archived in \texttt{PROVENANCE.md}), comparing \texttt{Gauge-RoPE} and \texttt{Gauge-GDN} exposes three structural principles summarized in Table~\ref{tab:mechanistic}.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Unified Mechanistic State-Tracking Synthesis} ($2$-layer matched models, $d{=}64, H{=}4, d_h{=}16$, 3-seed means unless marked $^\dagger n{=}1$ exploratory). Panel~A isolates causal representation-vs.-readout dissociation in softmax attention ($A_5$); Panel~B evaluates $O(1)$ linear memory on continuous $3\text{D}$ loops, discrete $A_5$, and $180^\circ$ double swaps.}
+\label{tab:mechanistic}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{(A) Softmax $A_5$ Causal Readout Dissociation \& Joint $A_5{+}\text{MQAR}$ ($O(T)$ vs.\ $O(1)$, $3$ seeds)}} \\
+Model / Intervention & Pre-Attn Probe ($L_{192}/L_{512}$) & Live $L_{16}$ & Live $L_{192}$ & Live $L_{512}$ & Joint $A_5{+}\text{MQAR}$ ($K_{12}/K_{60}$) & $I_{60}$ Err \\
+\midrule
+\textbf{\texttt{Gauge-RoPE} (\texttt{QKV+Out})} & $1.000\ /\ 1.000$ ($1.000@4\text{k}$) & $1.000$ & $\mathbf{0.999}$ & $0.795$ & $\mathbf{0.962\ /\ 0.804}$ & $0.31^\circ$ \\
+\texttt{Gauge-RoPE} $\leftarrow$ \texttt{Q/K}'s gen (frozen) & --- & $1.000$ & $\mathbf{0.997}$ & $0.754$ & --- & $0.60^\circ$ \\
+\texttt{Gauge-RoPE} No-$V$ (frozen $\alpha_{ts}$) & --- & $0.014$ & $\mathbf{0.025}$ & --- & --- & $0.31^\circ$ \\
+\texttt{Gauge-RoPE} No-$Q/K$ (frozen $V$-rot) & --- & $1.000$ & $\mathbf{0.998}$ & --- & --- & $0.31^\circ$ \\
+\texttt{SO(3) Q/K-only} (live / exact-$I_{60}$ sub) & $\mathbf{1.000\ /\ 1.000}$ ($.969@2\text{k}$) & $0.999$ & $0.016\ /\ 0.016$ & $0.015$ & --- & $0.60^\circ$ \\
+\texttt{PaTH} / \texttt{GDN+NoPE} / \texttt{DP(2)+NoPE} & --- & --- & $.018\ /\ .014\ /\ .203$ & --- & $.093/.040\ ;\ .108/.054\ ;\ .733/.469$ & --- \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{(B) $O(1)$ Linear Memory: Continuous $3\text{D}$ Loops, Discrete $A_5$, \& $180^\circ$ Involutions ($3$ seeds; \texttt{I2b} = rank-1 KO)}} \\
+Task --- Arm & Metric & \texttt{ID} & \texttt{OOD Mid} & \textbf{\texttt{OOD} $12{\times}$} & \texttt{Comm} / \texttt{Loop} & \texttt{I2b} KO \\
+\midrule
+\texttt{sphere\_so3\_loop} --- \texttt{gdn\_pure} / \texttt{sfda} & Mean Deg $\downarrow$ (Ray@$5^\circ$) & --- & $90.1^\circ / 87.3^\circ$ & $89.0^\circ / 89.2^\circ$ ($.003/.001$) & $76.2^\circ / 73.6^\circ$ & --- \\
+\texttt{sphere\_so3\_loop} --- \texttt{gauge\_rope\_exp} ($O(T)$) & Mean Deg $\downarrow$ (Ray@$5^\circ$) & --- & $2.16^\circ{\pm}2.25^\circ$ & $5.03^\circ{\pm}5.09^\circ$ ($.679$) & $1.92^\circ / 2.90^\circ$ & $0.022$ \\
+\texttt{sphere\_so3\_loop} --- \textbf{\texttt{gauge\_gdn\_v\_exp}} & Mean Deg $\downarrow$ (Ray@$5^\circ$) & --- & $\mathbf{1.11^\circ{\pm}0.20^\circ}$ & $\mathbf{1.64^\circ{\pm}0.44^\circ}$ ($\mathbf{.995}$) & $\mathbf{1.34^\circ / 1.37^\circ}$ & $0.017$ \\
+\texttt{a5\_compose} --- \texttt{DP(2)} / \textbf{\texttt{gdn\_rolesplit}} & Exact Acc $\uparrow$ & $1.000/1.000$ & $.712 / \mathbf{.986}$ & $.203 / \mathbf{.917{\pm}.124}$ & --- & $0.016$ \\
+\texttt{a5\_double\_swap} --- \texttt{v\_cay} / \texttt{DP(2)} / \textbf{\texttt{v\_cay2x2}} & Exact Acc $\uparrow$ & $.977/1.0/.999$ & $.471/.903/\mathbf{.943}$ & $.351/.624/\mathbf{.803{\pm}.240}$ & --- & $0.017$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Causal Representation-vs.-Readout Dissociation \& Dilution in Softmax Attention}
+On $A_5$ word composition ($L_{\mathrm{train}}\in[4,24]$), both covariant \texttt{Gauge-RoPE} and byte-identical \texttt{SO(3) Q/K-only} spontaneously discover sub-degree approximate icosahedral irreps in Layer~0 ($0.31^\circ$ vs.\ $0.60^\circ$ 60-element Procrustes error; $3{,}600/3{,}600$ shortest-word Cayley hits on $3/3$ seeds). Yet \texttt{Q/K}-only collapses at $L_{192}$ ($1.6\%$) while an $L_{16}$-calibrated frozen pre-attention linear probe decodes its Layer-0 holonomy at $\mathbf{100.0\%}$ through $L{=}512$ ($96.9\%$ at $L{=}2{,}048$). Four frozen-downstream interventions prove causality:
+(i)~substituting $0.000^\circ$ exact $I_{60}$ generators gives $0.0\text{ pp}$ recovery on \texttt{Q/K}-only ($1.6\%$);
+(ii)~cross-swapping \texttt{Q/K}-only's compatible learned rotations into frozen \texttt{Gauge-RoPE} hits $\mathbf{99.7\%}$ at $L_{192}$;
+(iii)~disabling Value transport inside trained \texttt{Gauge-RoPE} with Layer-0 attention weights $\alpha_{ts}$ bitwise frozen collapses accuracy to chance ($1.4\%\text{--}2.5\%$); and
+(iv)~disabling $Q/K$ rotations while keeping Value transport preserves $\mathbf{99.8\%}$.
+Beyond $L{=}512$, \texttt{Gauge-RoPE}'s remaining drop on random words stems from softmax \texttt{START}-mass dilution, accurately predicted by the 1-parameter law $\alpha_{\mathrm{START}}(L) = c/(c{+}L)$ ($c{=}147.93$ fit strictly at $L{=}16$, max error $0.831\text{ pp}$ across $L{=}48\text{..}4{,}096$), whereas random-word angular error grows diffusively as $O(\sqrt{L})$ (slopes $0.508/0.498/0.500$) and repeated generators drift ballistically as $O(L)$. Position-agnostic \texttt{SSMax}~\cite{nakanishi2025ssmax} ($+4$ scalars) autonomously lifts live $L{=}4{,}096$ accuracy from $9.2\% \to 96.4\%$ without inference logit shifting.
+
+\subsection{Continuous $3\text{D}$ Loops, Equator Geometry, Engineering Hazards, \& Hybrid Lockout}
+In $O(1)$ linear memory (Table~\ref{tab:mechanistic}B), \texttt{gauge\_gdn\_v\_exp} tracks $K{=}4$ unit landmarks on $S^2$ through $12{\times}$ continuous multi-axis rotations (\texttt{sphere\_so3\_loop}) to $\mathbf{1.64^\circ{\pm}0.44^\circ}$ ($99.5\%$ Ray@$5^\circ$; $-87.38^\circ$, 95\% $t$-CI $[-90.65^\circ, -84.12^\circ]$ vs.\ stock FLA $89.02^\circ$). On discrete $A_5$, \texttt{gauge\_gdn\_rolesplit} beats \texttt{DeltaProduct(2)} by $+71.4\text{ pp}$ $[+45.9,+96.9]$ at $L_{192}$, and on $180^\circ$ \texttt{a5\_double\_swap}, two-factor \texttt{quat\_cayley2x2} overcomes the 1-step Cayley equator stall ($35.1\% \to 80.3\%$ at $L_{192}$, $3/3$ seeds beating $O(T)$ \texttt{Gauge-RoPE} $2.0\%$).
+
+\noindent\textbf{Two General Engineering Hazards:} (1)~\emph{Pre-Norm Scale Erasure}---feeding post-\texttt{RMSNorm} states into continuous Lie generators erases variable step magnitude $\|\Delta\boldsymbol{\omega}_t\|$, collapsing all $O(1)$ arms on \texttt{sphere\_so3\_loop} to $86^\circ\text{--}93^\circ$; switching symmetrically to pre-norm generators unlocks $1.64^\circ$. (2)~\emph{Rank-Nullity Tokenization}---projecting $[z_{\mathrm{obs}}\in\mathbb{R}^{512}, \text{act}\in\mathbb{R}^5]\to\mathbb{R}^{512}$ leaves zero orthogonal nullspace for camera actions against $512\text{D}$ image latents, causing $827\text{ rad}$ generator blowups on observation tokens; orthogonal subspace concatenation ($496{+}16$) plus radial clamping reduces $\max\|\boldsymbol{\omega}_t\|$ by $500{\times}$ ($\le 1.53\text{ rad}$).
+
+\noindent\textbf{Exploratory Single-Seed ($n{=}1$) Hybrid Diagnostics:} Pure $O(1)$ models at $d_h{=}16$ hit a finite-rank ceiling on static \texttt{kv\_overwrite} ($0.292$ Role-Split vs.\ $0.685$ $O(T)$ \texttt{Gauge-RoPE}). Pairing $2$ Pure NoPE softmax heads with $2$ \texttt{Gauge-GDN} heads ($n{=}1$) solves both $A_5$ (via $SO(3)$ gauge, \texttt{KO\_zero}$\to 0.027$) and odd-permutation $S_5$ (via DeltaNet reflection, \texttt{KO\_zero}$=0.996$) in one model, yet initially fails joint $A_5{+}\text{MQAR}$ ($0.115/0.037$) due to \emph{Alpha-Collapse Lockout}: softmax heads absorb easy MQAR and drive unconstrained linear decay to $\alpha_{\min}{=}0.0006$, killing BPTT over group chains. Pinning one linear head to $\alpha_{\mathrm{slow}}\in[0.998, 1.0]$ rescues composite $A_5{+}\text{MQAR}$ to $0.531/0.459$ (\texttt{I2b}$\to 0.121$) while preserving $0.995$ pure MQAR (single-seed exploratory finding).
+
+% ===========================================================================
+\section{Strictly Symmetric Real $360^\circ$ Visual World Models (\texttt{U1-G1})}
+\label{sec:panorama}
+
+We test real-pixel $SO(3)$ spatial memory on $200$ CC0 Poly Haven $360^\circ$ equirectangular panoramas ($160$ train / $40$ strictly unseen test scenes) through a shared frozen $64{\times}64 \leftrightarrow 512\text{D}$ ResNet autoencoder (\texttt{AE\_ORACLE} unseen ceiling $25.7\text{--}26.1\text{ dB}$). Each episode gives a $20$-view Fibonacci-sphere exploration prefix under a random global orientation $Q\in SO(3)$ (\texttt{is\_obs}$=1$), followed by a blind action-conditioned rollout (\texttt{is\_obs}$=0$, zero visual inputs, continuous $\Delta\boldsymbol{\omega}_t \in \mathfrak{so}(3)$ up to $\pm 45^\circ/\text{step}$) trained on $L_{\mathrm{train}}\in[8,24]$ and evaluated zero-shot through $L{=}256$ ($10.7{\times}$), commutator loops ($L{=}64$), and closed-loop return ($L{=}128$).
+
+\noindent\textbf{Strict Input-Symmetry Closure (\texttt{PREREG\_UNIFIED\_V1.md}, \texttt{U1-G1}):} In predecessor \texttt{gauge-gdn v1.1}, layers \texttt{L0--L3} passed the raw token embedding \texttt{x\_embed} into gauge/phase generators (including Abelian \texttt{sfda\_abelian\_qk}, which still collapsed to $14.49\text{ dB}$) whereas plain \texttt{GDN} and \texttt{DeltaProduct(2)} read only post-\texttt{RMSNorm} \texttt{x\_norm}, and full-angle \texttt{quat\_exp} allowed $286^\circ$ wraps. In \texttt{SymmetricPanoramaWorldModel} (\texttt{gauge\_seq/panorama\_symmetric.py}), we remove the \texttt{x\_embed} bypass identically across all $8$ arms (\texttt{input\_mode="symmetric\_residual"}, zero skip connection, all arms reading the exact same residual stream $h_\ell$ at every layer; $13.11\text{M}\text{--}13.16\text{M}$ params, $0.376\%$ spread; verified $0.0$ blind-rollout GT leak and $0.0$ bypass in \texttt{tests/test\_panorama\_symmetry.py}), use half-angle \texttt{quat\_exp} strictly bounded $< 2.5\text{ rad} < \pi$, and run a Seed-$0$ \texttt{symmetric\_skip} sensitivity check giving \texttt{gdn\_pure} and \texttt{deltaproduct2\_pure} explicit \texttt{x\_embed} skip access.
+
+% Verified U1-G1 strictly symmetric 3-seed H100 confirmation (results/u1_g1_symmetric_panorama_h100.json)
+\begin{table}[t]
+\centering
+\caption{\textbf{3-Seed Strictly Symmetric Real $360^\circ$ Panorama Confirmation (\texttt{U1-G1})} (\texttt{SymmetricPanoramaWorldModel}, \texttt{input\_mode="symmetric\_residual"}, zero \texttt{x\_embed} skip bypass, half-angle \texttt{quat\_exp} $< 2.5\text{ rad} < \pi$, Seeds $\{0, 1, 2\}$, $40$ unseen Poly Haven scenes, $128$ eps/split, Decoded RGB PSNR dB mean $\pm$ SD $\uparrow$, exact paired $t$-95\% CIs for \texttt{I2b} drops). Seed-$0$ \texttt{symmetric\_skip} sensitivity check below confirms giving \texttt{x\_embed} skip to non-$SO(3)$ baselines yields $0.00\text{ to }-0.19\text{ dB}$.}
+\label{tab:panorama}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrrrr@{}}
+\toprule
+Arm ($13.1\text{M}$ matched, $3$ seeds) & State & \texttt{ID\_L16} & \texttt{OOD\_L64} & \texttt{OOD\_L128} & \texttt{OOD\_L256} & \texttt{Comm64} & \texttt{Loop128} & \texttt{I2b} Drop ($L_{128}/\text{Lp}$) \\
+\midrule
+\emph{\texttt{AE\_ORACLE} / \texttt{MEAN\_PREFIX}} & --- & \emph{25.97 / 14.81} & \emph{25.72 / 14.60} & \emph{26.00 / 14.49} & \emph{25.97 / 14.62} & \emph{25.72 / 14.71} & \emph{26.12 / 14.97} & --- \\
+\midrule
+\texttt{sliding\_window\_softmax} & $O(W)$ & $15.24{\pm}.02$ & $14.56{\pm}.05$ & $14.25{\pm}.13$ & $14.14{\pm}.23$ & $14.85{\pm}.04$ & $14.05{\pm}.23$ & --- \\
+\texttt{gdn\_pure} (stock FLA) & $O(1)$ & $18.11{\pm}.15$ & $15.80{\pm}.08$ & $15.16{\pm}.06$ & $15.00{\pm}.02$ & $16.30{\pm}.20$ & $14.74{\pm}.06$ & --- \\
+\texttt{deltaproduct2\_pure} & $O(1)$ & $18.43{\pm}.19$ & $16.01{\pm}.16$ & $15.21{\pm}.01$ & $15.04{\pm}.04$ & $16.47{\pm}.35$ & $14.63{\pm}.22$ & --- \\
+\texttt{sfda\_abelian\_qk} ($SO(2)$) & $O(1)$ & $17.10{\pm}.42$ & $15.42{\pm}.20$ & $14.93{\pm}.10$ & $14.77{\pm}.05$ & $15.83{\pm}.26$ & $14.56{\pm}.15$ & --- \\
+\midrule
+\texttt{gauge\_gdn\_qk\_exp} & $O(1)$ & $19.33{\pm}.01$ & $17.71{\pm}.04$ & $16.86{\pm}.20$ & $16.17{\pm}.37$ & $18.27{\pm}.13$ & $15.72{\pm}.60$ & $-2.78\ /\ -1.53$ \\
+\textbf{\texttt{gauge\_gdn\_rolesplit\_exp}} & $\mathbf{O(1)}$ & $19.67{\pm}.10$ & $18.79{\pm}.14$ & $18.47{\pm}.15$ & $\mathbf{17.86{\pm}.30}$ & $\mathbf{19.19{\pm}.15}$ & $\mathbf{17.93{\pm}.31}$ & $\mathbf{-4.80\ /\ -3.90}$ \\
+\textbf{\texttt{gauge\_gdn\_v\_exp}} & $\mathbf{O(1)}$ & $\mathbf{19.80{\pm}.07}$ & $\mathbf{18.93{\pm}.04}$ & $\mathbf{18.52{\pm}.08}$ & $17.70{\pm}.42$ & $19.18{\pm}.03$ & $17.84{\pm}.27$ & $\mathbf{-4.62\ /\ -3.50}$ \\
+\midrule
+\texttt{gauge\_rope\_exp} \emph{(ceiling)} & $O(T)$ & $20.95{\pm}.18$ & $20.26{\pm}.15$ & $19.71{\pm}.11$ & $19.32{\pm}.11$ & $20.51{\pm}.19$ & $19.09{\pm}.20$ & $-6.07\ /\ -5.37$ \\
+\midrule
+\multicolumn{9}{@{}l}{\emph{Seed-$0$ \texttt{symmetric\_skip} sensitivity check (giving raw \texttt{x\_embed} skip to baselines; $\Delta$ vs.\ \texttt{symmetric\_residual} s0):}} \\
+\texttt{gdn\_pure} (\texttt{sym\_skip}, s0) & $O(1)$ & $18.21$ ($-.02$) & --- & $15.15$ ($-.04$) & $14.85$ ($-.13$) & $16.55$ ($+.05$) & $14.48$ ($-.19$) & --- \\
+\texttt{deltaproduct2\_pure} (\texttt{sym\_skip}, s0) & $O(1)$ & $18.59$ ($-.02$) & --- & $15.20$ ($0.00$) & $15.03$ ($+.02$) & $16.85$ ($+.03$) & $14.41$ ($-.04$) & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\noindent\textbf{Strict Input-Symmetry Confirmation \& Two-Sided Duality Reversal:} Table~\ref{tab:panorama} (\texttt{results/\allowbreak u1\_g1\_symmetric\_panorama\_h100.json}, $\$2.55$ H100) establishes three airtight findings:
+(1)~\emph{Zero-overlap $O(1)$ non-Abelian wedge survives strict input symmetry untouched:} Removing the \texttt{x\_embed} bypass completely leaves $O(1)$ \texttt{gauge\_gdn\_v\_exp} rock-solid at $18.52{\pm}0.08\text{ dB}$ (\texttt{OOD\_L128}) and $17.84{\pm}0.27\text{ dB}$ (\texttt{Loop128}) with $4{\times}$ tighter seed variance than predecessor \texttt{v1.1}, clearing stock FLA \texttt{gdn\_pure} by $\mathbf{+3.36\text{ dB}}$ (paired $t$-95\% CI $[+3.05, +3.67]$) on \texttt{OOD\_L128}, $+2.70\text{ dB}$ $[+1.63, +3.77]$ on \texttt{OOD\_L256}, $+2.88\text{ dB}$ $[+2.44, +3.32]$ on \texttt{Comm64}, and $\mathbf{+3.10\text{ dB}}$ $[+2.34, +3.86]$ on \texttt{Loop128} (similarly $+3.21\text{ to }+3.31\text{ dB}$ vs.\ \texttt{DeltaProduct(2)} and $+3.28\text{ to }+3.59\text{ dB}$ vs.\ Abelian \texttt{SFDA}; zero-retrain \texttt{I2b} drops \texttt{V-only} by $-4.62\text{ dB}$ $[-5.26,-3.98]$ on \texttt{OOD\_L128} and $-3.50\text{ dB}$ $[-4.44,-2.56]$ on \texttt{Loop128}). Giving \texttt{x\_embed} skip explicitly to \texttt{gdn\_pure} and \texttt{deltaproduct2\_pure} on Seed~0 yields $0.00\text{ to }-0.19\text{ dB}$, ruling out the skip confound from both directions.
+(2)~\emph{Strengthened Two-Sided Duality Reversal (\texttt{V-only} \& \texttt{Role-Split} $\gg$ \texttt{QK-only}):} Inside finite $64{\times}64$ linear memory without softmax sharpening, rotating keys (\texttt{QK-only}, $16.86/15.72\text{ dB}$) suffers cross-view linear interference, whereas rotating values (\texttt{V-only}) converts the fixed matrix into a continuous steerable $3\text{D}$ spherical hologram beating \texttt{QK-only} across \emph{every} OOD split with 95\% CIs strictly $>0$: $\mathbf{+1.66\text{ dB}}$ $[+1.36, +1.97]$ (\texttt{OOD\_L128}), $+1.53\text{ dB}$ $[+1.21, +1.86]$ (\texttt{OOD\_L256}), $+0.90\text{ dB}$ $[+0.63, +1.18]$ (\texttt{Comm64}), and $\mathbf{+2.12\text{ dB}}$ $[+1.18, +3.06]$ (\texttt{Loop128}). Notably, under strictly symmetric half-angle inputs, \texttt{Role-Split} ($18.47/17.93\text{ dB}$, \texttt{I2b} $-4.80/-3.90\text{ dB}$) matches \texttt{V-only} statistically across all splits (paired CI straddling $0$: $+0.05$ $[-0.31,+0.40]$ \texttt{OOD\_L128}, $-0.10$ $[-0.90,+0.71]$ \texttt{Loop128}).
+(3)~\emph{Tighter $O(1)$-vs.-$O(T)$ Pareto Frontier:} Under strictly symmetric inputs, uncompressed $O(T)$ \texttt{Gauge-RoPE} sits at $19.71/19.09\text{ dB}$, so constant-state $O(1)$ \texttt{V-only}/\texttt{Role-Split} ($64\text{ KB}$/layer) now captures $\mathbf{71\%\text{--}74\%}$ of the entire gain over stock FLA within just $1.16\text{--}1.25\text{ dB}$ of full $O(T)$ attention.
+
+% ===========================================================================
+\section{$64\text{k}$ Training \& Live H100 $T{=}1$ Stateful Decode Frontier (\texttt{U1-G2})}
+\label{sec:systems}
+
+While single-layer $64\text{k}$ \emph{training} benchmarks ($d{=}2048, H{=}16, d_h{=}128$, \texttt{bf16}) already show fused Triton \texttt{Gauge-GDN} sustaining $1.00\text{M}\text{--}1.07\text{M}$ tok/s ($0.81\text{--}0.87{\times}$ stock FLA, $1.96\text{--}2.11{\times}$ faster than FlashAttention \texttt{Gauge-RoPE} at $64\text{k}$), training activations hide the defining inference advantage of $O(1)$ linear memory. Table~\ref{tab:decode} reports our live pre-registered H100 $T{=}1$ stateful autoregressive decode benchmark (\texttt{U1-G2}, \texttt{results/u1\_g2\_t1\_decode\_h100.json}, $d{=}2048, H{=}16, d_h{=}128$, \texttt{bf16}, $24$-layer state projection).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Live H100 $T{=}1$ Stateful Autoregressive Decode Latency \& KV/State VRAM (\texttt{U1-G2})} ($d{=}2048, H{=}16, d_h{=}128$, \texttt{bf16}, single-layer eager \texttt{step\_decode} latency in ms/tok, throughput in tok/s, and exact $24$-layer projected KV/state VRAM). \texttt{Gauge-GDN} state stays strictly constant in $T_{\mathrm{ctx}}$; bold marks regimes where $O(1)$ \texttt{Gauge-GDN} surpasses $O(T)$ \texttt{Gauge-RoPE} in \emph{both} speed and VRAM.}
+\label{tab:decode}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rr|rrr|rrr|rr@{}}
+\toprule
+ & & \multicolumn{3}{c|}{\textbf{$O(T)$ \texttt{Gauge-RoPE} (\texttt{QKV})}} & \multicolumn{3}{c|}{\textbf{$O(1)$ \texttt{Gauge-GDN} (\texttt{V-only})}} & \multicolumn{2}{c}{\textbf{$O(1)$ \texttt{Role-Split} / \texttt{GDN Plain}}} \\
+$B$ & $T_{\mathrm{ctx}}$ & ms/tok & tok/s & 24L KV (GB) & ms/tok & tok/s & 24L State (GB) & \texttt{Role-Split} ms & \texttt{GDN Plain} ms \\
+\midrule
+$1$ & $1\text{k}$ & $0.929$ & $1{,}077$ & $0.189$ & $1.288$ & $776$ & $0.012$ & $1.982$ & $0.459$ \\
+$1$ & $16\text{k}$ & $0.907$ & $1{,}102$ & $3.002$ & $1.272$ & $786$ & $0.012$ & $1.959$ & $0.458$ \\
+$1$ & $64\text{k}$ & $0.908$ & $1{,}102$ & $12.002$ & $1.267$ & $790$ & $\mathbf{0.012}$ ($1000{\times}$) & $1.971$ & $0.453$ \\
+\midrule
+$8$ & $4\text{k}$ & $0.950$ & $8{,}424$ & $6.013$ & $1.267$ & $6{,}317$ & $0.095$ & $2.029$ & $0.456$ \\
+$8$ & $16\text{k}$ & $0.944$ & $8{,}478$ & $24.013$ & $1.272$ & $6{,}289$ & $0.095$ & $2.009$ & $0.453$ \\
+$8$ & $\mathbf{64\text{k}}$ & $1.637$ & $4{,}888$ & $96.013^*$ & $\mathbf{1.259}$ & $\mathbf{6{,}354}$ & $\mathbf{0.095}$ ($1011{\times}$) & $2.005$ & $0.448$ \\
+\midrule
+$16$ & $16\text{k}$ & $0.968$ & $16{,}537$ & $48.026$ & $1.249$ & $12{,}815$ & $0.190$ & $2.007$ & $0.452$ \\
+$16$ & $\mathbf{64\text{k}}$ & $3.036$ & $5{,}270$ & $192.026^*$ & $\mathbf{1.275}$ & $\mathbf{12{,}554}$ & $\mathbf{0.190}$ ($1011{\times}$) & $\mathbf{2.029}$ & $0.457$ \\
+\midrule
+$32$ & $4\text{k}$ & $0.958$ & $33{,}404$ & $24.051$ & $1.261$ & $25{,}378$ & $0.381$ & $2.018$ & $0.447$ \\
+$32$ & $\mathbf{16\text{k}}$ & $1.674$ & $19{,}118$ & $96.051^*$ & $\mathbf{1.267}$ & $\mathbf{25{,}249}$ & $\mathbf{0.381}$ ($252{\times}$) & $2.026$ & $0.447$ \\
+$32$ & $\mathbf{64\text{k}}$ & $5.841$ & $5{,}479$ & $384.051^*$ & $\mathbf{1.263}$ & $\mathbf{25{,}339}$ & $\mathbf{0.381}$ ($1008{\times}$) & $\mathbf{2.021}$ & $0.448$ \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize $^*$Exceeds a single 80\,GB H100's total HBM3 capacity in a 24-layer model ($96\text{--}384\text{ GB}$ KV cache vs.\ $0.095\text{--}0.381\text{ GB}$ constant state for \texttt{Gauge-GDN}).}
+\end{table}
+
+Table~\ref{tab:decode} quantifies the exact $O(T)$-vs.-$O(1)$ serving crossover:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Three-Order-of-Magnitude State Compression:} At $T_{\mathrm{ctx}}{=}65{,}536$, $24$-layer \texttt{Gauge-RoPE} requires $12.00\text{ GB}$ ($B{=}1$), $96.01\text{ GB}$ ($B{=}8$), $192.03\text{ GB}$ ($B{=}16$), and $384.05\text{ GB}$ ($B{=}32$, nearly $5{\times}$ an 80\,GB H100), whereas $O(1)$ \texttt{Gauge-GDN} stays strictly invariant in $T_{\mathrm{ctx}}$ at $\mathbf{0.012 / 0.095 / 0.190 / 0.381\text{ GB}}$ ($\mathbf{1{,}008\text{--}1{,}011{\times}}$ reduction; $0.379\text{ GB}$ for \texttt{Role-Split}).
+\item \textbf{Latency \& Throughput Crossover:} Even in un-graphed eager PyTorch (where \texttt{Gauge-GDN} incurs ${\sim}0.8\text{ ms}$ dispatch overhead vs.\ $0.45\text{ ms}$ \texttt{GDN Plain}), \texttt{Gauge-GDN (V-only)} overtakes \texttt{Gauge-RoPE} at $B{=}8, T{=}64\text{k}$ ($1.259\text{ vs.\ }1.637\text{ ms}$, $1.30{\times}$) and $B{=}32, T{=}16\text{k}$ ($1.267\text{ vs.\ }1.674\text{ ms}$, $1.32{\times}$), reaching $\mathbf{4.62{\times}}$ faster decode ($1.263\text{ vs.\ }5.841\text{ ms}$, $25{,}339\text{ vs.\ }5{,}479\text{ tok/s}$) at $B{=}32, T{=}64\text{k}$ (\texttt{Role-Split}: $2.89{\times}$ faster).
+\item \textbf{$1.2\text{B}$ Fused-Triton GQA Scaling (\texttt{Gauge-RoPE}):} At short-to-medium context where $O(T)$ attention fits in HBM, our micro-tiled (\texttt{TILE\_NB=8}) $1.17\text{B}\text{--}1.22\text{B}$ GQA \texttt{Gauge-RoPE} sustains $85.4\%\text{--}92.5\%$ of matched \texttt{standard\_gqa\_rope} training speed ($T{=}1\text{k}\text{--}16\text{k}$), $88.0\%\text{--}95.8\%$ symmetric fused \texttt{CUDAGraph} $T{=}1$ decode ($4\text{k}$ KV), $0.0634^\circ$ max $SO(3)$ scan drift over $65{,}536$ steps, and $0.999664$ cosine under hybrid $124\;\text{FP8}{+}4\;\text{BF16}$ KV ($+1.56\%$ KV overhead vs.\ $0.4147$ all-FP8).
+\end{enumerate}
+
+% ===========================================================================
+\section{Reconciled $124\text{M}$ Language-Modeling Domain Boundary}
+\label{sec:lm}
+
+Evaluating both non-Abelian families on identical $124\text{M}$ $85\%$ FineWeb-Edu~\cite{penedo2024fineweb} $+ 15\%$ Python runs ($500\text{M}$ tokens, $0.2{\times}$ Chinchilla, $T_{\mathrm{train}}{=}1{,}024$) establishes one sober, consistent domain boundary (Table~\ref{tab:lm124m}): \textbf{neither $SO(3)$ family outperforms compute-matched standard baselines on general English prose.}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Reconciled $124\text{M}$ Language-Modeling Domain Boundary} ($500\text{M}$ tokens, $85\%$ FineWeb-Edu $+ 15\%$ Python, $T_{\mathrm{train}}{=}1{,}024$). Softmax models are 3-seed means ($n{=}3$, \texttt{gauge-rope v1.6.2}); $3{:}1$ linear hybrids are single-seed exploratory ($^\dagger n{=}1$, \texttt{gauge-gdn v1.0.1}). Lower NLL/PPL is better ($\downarrow$).}
+\label{tab:lm124m}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Family / Arm ($124\text{M}$, $500\text{M}$ tok) & Seeds & \texttt{FW 5M} $\downarrow$ & \texttt{WT-103} PPL $\downarrow$ & \texttt{Py All} $\downarrow$ & \texttt{Py $\ge$12} $\downarrow$ & \texttt{doc16k Q4} ($+vm$) $\downarrow$ \\
+\midrule
+\textbf{Softmax: \texttt{standard\_rope} (eq.\ wall-time $8{,}754$ st)} & $3$ & $\mathbf{3.4980}$ & $62.25$ & $1.6375$ & $2.8920$ & $3.8142^*$ \\
+Softmax: \texttt{standard\_rope} (eq.\ steps $7{,}630$ st) & $3$ & $3.5326$ & $64.46$ & $1.6535$ & $2.9439$ & $3.7786^*$ \\
+Softmax: \texttt{SO(3) Q/K-only} ($2\;\text{QK}$) & $3$ & $3.5090$ & $61.41$ & $\mathbf{1.6343}$ & $2.8720$ & $\mathbf{3.5266}$ \\
+Softmax: \texttt{Gauge-RoPE} ($2\;\text{QKV}$) & $3$ & $3.5099$ & $\mathbf{61.16}$ & $1.6427$ & $2.8650$ & $3.5436$ \\
+Softmax: \texttt{4-Role Hybrid} ($1\;\text{QKV} + 1\;\text{QK}$) & $3$ & $3.5115$ & $61.46$ & $1.6384$ & $\mathbf{2.8582}$ & $3.5406$ \\
+\midrule
+\textbf{Linear $3{:}1$ Hybrid: \texttt{GDN} (stock FLA)}$^\dagger$ & $1$ & $\mathbf{3.5356}$ & $64.91$ & $1.6744$ & $2.9863$ & $\mathbf{3.5794}$ \\
+Linear $3{:}1$ Hybrid: \texttt{SO(3) Gauge-GDN}$^\dagger$ & $1$ & $3.5428$ & $\mathbf{64.54}$ & $\mathbf{1.6689}$ & $3.0142$ & $3.6252$ \\
+Linear $3{:}1$ Hybrid: \texttt{SO(2)-GDN} (post-hoc $2.5\tanh$)$^\dagger$ & $1$ & $3.6126$ & $70.66$ & $1.7398$ & $3.1412$ & $3.6089$ \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize $^*$Oracle Static YaRN for \texttt{standard\_rope} (raw RoPE \texttt{doc16k Q4} $= 6.33\text{--}6.37$). Note opposing zero-retrain \texttt{I2b} signs: $+0.112$ nats on EMA-gated \texttt{Gauge-RoPE} (mostly healed by $+1\text{k}$ \texttt{I2a} recovery to $+0.0082{\pm}.0006$ nats) vs.\ $-0.051$ nats ($4\text{k}$ Q4) on ungated $5.0\text{ rad}$ \texttt{Gauge-GDN}.}
+\end{table}
+
+\noindent\textbf{Cross-Family Reconciliation of \texttt{I2b} Knockouts:} On $124\text{M}$ language modeling, zero-retrain rank-1 abelianization (\texttt{I2b}) hurt EMA-gated \texttt{Gauge-RoPE} by $+0.112$ nats on \texttt{FW 5M} (though $+1{,}000$ recovery steps healed $91.3\%$ of the gap to $+0.0082$ nats), whereas it \emph{improved} ungated \texttt{Gauge-GDN} by $-0.051$ nats at $4\text{k}$ Q4 and $-0.040$ nats on \texttt{Py $\ge$12}. Two architectural differences explain this sign flip cleanly: (1)~softmax \texttt{Gauge-RoPE} gates generators with a sparse EMA novelty gate $g_t \in [0, 1]$ and bounded rational \texttt{quat\_cayley2} on $2/12$ heads, whereas predecessor \texttt{Gauge-GDN} ran hot ungated \texttt{quat\_exp} heads hitting their $5.0\text{ rad}$ clamp on all $9$ linear layers, accumulating out-of-plane noise over $4\text{k}\text{--}16\text{k}$ prose; and (2)~in both families, value-side non-Abelian transport pays off sharply only when memory must transport non-commuting geometric or algebraic state ($A_5$, $3\text{D}$ views) rather than static lexical tokens.
+
+% ===========================================================================
+\section{Related Work, Limitations, \& Conclusion}
+\label{sec:conclusion}
+
+\noindent\textbf{Related Work.} Static Lie-group positional encodings---\texttt{LieRE}~\cite{ostmeier2024liere}, \texttt{GeoPE}~\cite{yao2025geope}, and \texttt{SO(3)-RoPE}~\cite{libner2026so3rope}---encode fixed spatial coordinates on $Q/K$ alone; \texttt{GaugeAttention}~\cite{ji2025gaugeattention} modifies attention for curved tangent transport; \texttt{PaTH}~\cite{yang2025path} accumulates Householder reflections on $Q/K$ without covariant value transport; and Abelian \texttt{SFDA}~\cite{zhang2026sfda} uses custom chunk-WY kernels for $SO(2)$ delta memory. Concurrent \texttt{Lie-SSM}~\cite{jia2026liessm} builds standalone quaternion state-space recurrences with finite-division variety theory, while Godavarti~\cite{godavarti2026accumulated}, Zhang \& Li~\cite{zhang2026cosets}, and Brandoit et al.~\cite{brandoit2026nfsm} analyze extrapolation, internal-vs.-readout algebraic geometry, and parallel-scan contraction. Our work complements all of these by unifying $SO(3)\oplus 1$ transport inside 100\% unmodified FlashAttention and 100\% unmodified FLA delta-rule memory, contrasting $O(T)$ and $O(1)$ directly across $A_5$, $360^\circ$ visual world models, $T{=}1$ decode serving, and $124\text{M}$ language modeling.
+
+\noindent\textbf{Limitations \& Scope Boundaries.} (1)~\emph{Pure $SO(3)$ vs.\ $SE(3)$:} Our $360^\circ$ panorama benchmark tests pure camera rotation in $64{\times}64$ latent space; extending steerable \texttt{V-only Gauge-GDN} to rigid-body $SE(3)$ translation requires non-compact pose reconciliation. (2)~\emph{Eager $T{=}1$ Dispatch Overhead:} Our live \texttt{U1-G2} decode benchmark runs eager PyTorch \texttt{step\_decode} for both \texttt{Gauge-GDN} and \texttt{Gauge-RoPE}; fusing \texttt{Gauge-GDN}'s $T{=}1$ quaternion step into a single \texttt{CUDAGraph}-captured Triton kernel would shift the latency crossover even earlier than $B{=}8, T{=}64\text{k}$. (3)~\emph{Exploratory Sub-Claims:} Single-seed ($n{=}1$) hybrid LM runs, single-seed Phase-0 \emph{Alpha-Collapse Lockout} diagnostics, and exploratory Stage-3 real-BPE transfer ($0/3$ passing all four gates simultaneously) remain explicitly separated from our 3-seed confirmatory results (see \texttt{PROVENANCE.md}).
+
+\noindent\textbf{Conclusion.} One moving-frame conjugation embeds exact non-Abelian $SO(3)\oplus 1$ parallel transport into both unmodified FlashAttention and unmodified \texttt{flash-linear-attention}. Together, our causal readout dissection, steerable $O(1)$ spherical panorama memory, $4.62{\times}$ / $1{,}008{\times}$ $T{=}1$ decode frontier, and reconciled $124\text{M}$ LM boundary map precisely when and how non-Abelian sequence memory succeeds.
 
 {\small
 \bibliographystyle{plain}
 \bibliography{references}
 }
+
+% ===========================================================================
+\clearpage
+\appendix
+\section{Proofs of Propositions~\ref{prop:gauge_rope}--\ref{prop:vjp}}
+\label{app:proofs}
+
+\begin{proof}[Proof of Propositions~\ref{prop:gauge_rope} and~\ref{prop:gauge_gdn}]
+For any unit quaternion $G \in SU(2)$ ($G^* = G^{-1}$), $T_G(v_0 + \mathbf{v}) = G(v_0+\mathbf{v})G^* = v_0 + R(G)\mathbf{v}$ acts orthogonally as $1 \oplus R(G) \in \{1\}\times SO(3)$ with $T_G^\top = T_{G^*}$ and $T_{G_1}T_{G_2} = T_{G_1 G_2}$. For $G_t = U_t\cdots U_1$:
+\[
+\langle T_{G_t^*} q_t,\, T_{G_s^*} k_s\rangle = \langle q_t,\, T_{G_t G_s^*} k_s\rangle, \qquad
+T_{G_t}\!\left(\sum_{s\le t} \alpha_{ts}\, T_{G_s^*} v_s\right) = \sum_{s\le t} \alpha_{ts}\, T_{G_t G_s^*} v_s.
+\]
+For \texttt{Gauge-GDN}, conjugating $M_t^- = \alpha_t T_{U_t^{(V)}} M_{t-1} T_{U_t^{(K)}}^\top$ on the left by $T_{(G_t^{(V)})^*}$ and on the right by $T_{G_t^{(K)}}$ gives $T_{(G_t^{(V)})^*} M_t^- T_{G_t^{(K)}} = \alpha_t T_{(G_{t-1}^{(V)})^*} M_{t-1} T_{G_{t-1}^{(K)}} = \alpha_t \widetilde{M}_{t-1}$. Hence $M_t^- k_t = T_{G_t^{(V)}}(\alpha_t \widetilde{M}_{t-1}\tilde{k}_t)$, yielding
+\[
+\widetilde{M}_t = \alpha_t \widetilde{M}_{t-1} + \beta_t(\tilde{v}_t - \alpha_t \widetilde{M}_{t-1}\tilde{k}_t)\tilde{k}_t^\top, \qquad
+T_{G_t^{(V)}} (\widetilde{M}_t \tilde{q}_t) = M_t q_t = y_t.
+\]
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:vjp}]
+Every $s \ge t$ satisfies $G_s = (G_s G_t^*) U_t G_{t-1}$. An infinitesimal tangent perturbation $\delta U_t \in T_{U_t} S^3$ induces $\delta G_s = (G_s G_t^*)\,\delta U_t\, G_{t-1}$. Under $\langle A, B \rangle_{\mathbb{H}} = \mathrm{Re}(A^* \otimes B)$ and unit-quaternion invariance $\langle A, L X R \rangle_{\mathbb{H}} = \langle L^* A R^*, X \rangle_{\mathbb{H}}$,
+\[
+\delta \mathcal{L} = \sum_{s=t}^{T} \langle G_s^* \otimes \bar{G}_s,\; G_t^* \otimes \delta U_t \otimes G_{t-1} \rangle_{\mathbb{H}}.
+\]
+Because $G_t^* \delta U_t G_{t-1} \in \mathrm{Im}(\mathbb{H}) = \mathfrak{su}(2)$, only $\mathrm{Im}(G_s^* \otimes \bar{G}_s)$ contributes; defining $S_t = \sum_{s=t}^T \mathrm{Im}(G_s^* \otimes \bar{G}_s)$ yields $\bar{U}_t = (G_t \otimes S_t) \otimes G_{t-1}^*$ in a single $O(T)$ reverse cumulative sum.
+\end{proof}
+
 \end{document}

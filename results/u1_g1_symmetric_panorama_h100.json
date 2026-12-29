@@ -1,0 +1,2203 @@
+{
+  "experiment": "U1-G1_symmetric_panorama_h100",
+  "input_mode": "symmetric_residual",
+  "half_angle_quat_exp": true,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "wm_steps": 3000,
+  "floors": {
+    "AE_ORACLE": {
+      "id_L16": {
+        "psnr": 25.97
+      },
+      "ood_L64": {
+        "psnr": 25.72
+      },
+      "ood_L128": {
+        "psnr": 26.0
+      },
+      "ood_L256": {
+        "psnr": 25.97
+      },
+      "commutator_L64": {
+        "psnr": 25.72
+      },
+      "closed_loop_L128": {
+        "psnr": 26.12
+      }
+    },
+    "MEAN_PREFIX": {
+      "id_L16": {
+        "psnr": 14.81
+      },
+      "ood_L64": {
+        "psnr": 14.6
+      },
+      "ood_L128": {
+        "psnr": 14.49
+      },
+      "ood_L256": {
+        "psnr": 14.62
+      },
+      "commutator_L64": {
+        "psnr": 14.71
+      },
+      "closed_loop_L128": {
+        "psnr": 14.97
+      }
+    }
+  },
+  "summary": {
+    "sliding_window_softmax": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "id_L16": {
+        "mean": 15.24,
+        "sd": 0.02,
+        "per_seed": [
+          15.26,
+          15.23,
+          15.23
+        ]
+      },
+      "ood_L64": {
+        "mean": 14.56,
+        "sd": 0.05,
+        "per_seed": [
+          14.52,
+          14.62,
+          14.55
+        ]
+      },
+      "ood_L128": {
+        "mean": 14.25,
+        "sd": 0.13,
+        "per_seed": [
+          14.1,
+          14.33,
+          14.32
+        ]
+      },
+      "ood_L256": {
+        "mean": 14.14,
+        "sd": 0.23,
+        "per_seed": [
+          13.87,
+          14.27,
+          14.27
+        ]
+      },
+      "commutator_L64": {
+        "mean": 14.85,
+        "sd": 0.04,
+        "per_seed": [
+          14.84,
+          14.9,
+          14.82
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 14.05,
+        "sd": 0.23,
+        "per_seed": [
+          13.79,
+          14.18,
+          14.19
+        ]
+      }
+    },
+    "gdn_pure": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "id_L16": {
+        "mean": 18.11,
+        "sd": 0.15,
+        "per_seed": [
+          18.23,
+          18.16,
+          17.95
+        ]
+      },
+      "ood_L64": {
+        "mean": 15.8,
+        "sd": 0.08,
+        "per_seed": [
+          15.89,
+          15.79,
+          15.73
+        ]
+      },
+      "ood_L128": {
+        "mean": 15.16,
+        "sd": 0.06,
+        "per_seed": [
+          15.19,
+          15.19,
+          15.09
+        ]
+      },
+      "ood_L256": {
+        "mean": 15.0,
+        "sd": 0.02,
+        "per_seed": [
+          14.98,
+          15.02,
+          15.0
+        ]
+      },
+      "commutator_L64": {
+        "mean": 16.3,
+        "sd": 0.2,
+        "per_seed": [
+          16.5,
+          16.1,
+          16.29
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 14.74,
+        "sd": 0.06,
+        "per_seed": [
+          14.67,
+          14.78,
+          14.76
+        ]
+      }
+    },
+    "deltaproduct2_pure": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "id_L16": {
+        "mean": 18.43,
+        "sd": 0.19,
+        "per_seed": [
+          18.61,
+          18.24,
+          18.43
+        ]
+      },
+      "ood_L64": {
+        "mean": 16.01,
+        "sd": 0.16,
+        "per_seed": [
+          16.17,
+          15.85,
+          16.02
+        ]
+      },
+      "ood_L128": {
+        "mean": 15.21,
+        "sd": 0.01,
+        "per_seed": [
+          15.2,
+          15.21,
+          15.22
+        ]
+      },
+      "ood_L256": {
+        "mean": 15.04,
+        "sd": 0.04,
+        "per_seed": [
+          15.01,
+          15.08,
+          15.02
+        ]
+      },
+      "commutator_L64": {
+        "mean": 16.47,
+        "sd": 0.35,
+        "per_seed": [
+          16.82,
+          16.13,
+          16.45
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 14.63,
+        "sd": 0.22,
+        "per_seed": [
+          14.45,
+          14.87,
+          14.57
+        ]
+      }
+    },
+    "sfda_abelian_qk": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "id_L16": {
+        "mean": 17.1,
+        "sd": 0.42,
+        "per_seed": [
+          17.54,
+          17.05,
+          16.7
+        ]
+      },
+      "ood_L64": {
+        "mean": 15.42,
+        "sd": 0.2,
+        "per_seed": [
+          15.64,
+          15.38,
+          15.24
+        ]
+      },
+      "ood_L128": {
+        "mean": 14.93,
+        "sd": 0.1,
+        "per_seed": [
+          15.04,
+          14.92,
+          14.84
+        ]
+      },
+      "ood_L256": {
+        "mean": 14.77,
+        "sd": 0.05,
+        "per_seed": [
+          14.71,
+          14.8,
+          14.79
+        ]
+      },
+      "commutator_L64": {
+        "mean": 15.83,
+        "sd": 0.26,
+        "per_seed": [
+          16.13,
+          15.69,
+          15.67
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 14.56,
+        "sd": 0.15,
+        "per_seed": [
+          14.4,
+          14.7,
+          14.58
+        ]
+      }
+    },
+    "gauge_gdn_qk_exp": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "id_L16": {
+        "mean": 19.33,
+        "sd": 0.01,
+        "per_seed": [
+          19.33,
+          19.34,
+          19.32
+        ]
+      },
+      "ood_L64": {
+        "mean": 17.71,
+        "sd": 0.04,
+        "per_seed": [
+          17.66,
+          17.73,
+          17.74
+        ]
+      },
+      "ood_L128": {
+        "mean": 16.86,
+        "sd": 0.2,
+        "per_seed": [
+          16.86,
+          16.66,
+          17.05
+        ]
+      },
+      "ood_L256": {
+        "mean": 16.17,
+        "sd": 0.37,
+        "per_seed": [
+          16.42,
+          15.74,
+          16.34
+        ]
+      },
+      "commutator_L64": {
+        "mean": 18.27,
+        "sd": 0.13,
+        "per_seed": [
+          18.2,
+          18.2,
+          18.42
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 15.72,
+        "sd": 0.6,
+        "per_seed": [
+          16.19,
+          15.04,
+          15.92
+        ]
+      },
+      "I2b_drop": {
+        "ood_L128": {
+          "mean": -2.78,
+          "ci95": [
+            -3.37,
+            -2.2
+          ],
+          "per_seed": [
+            -2.86,
+            -2.52,
+            -2.97
+          ]
+        },
+        "commutator_L64": {
+          "mean": -3.37,
+          "ci95": [
+            -3.61,
+            -3.13
+          ],
+          "per_seed": [
+            -3.26,
+            -3.4,
+            -3.45
+          ]
+        },
+        "closed_loop_L128": {
+          "mean": -1.53,
+          "ci95": [
+            -3.45,
+            0.39
+          ],
+          "per_seed": [
+            -2.26,
+            -0.72,
+            -1.6
+          ]
+        }
+      }
+    },
+    "gauge_gdn_v_exp": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "id_L16": {
+        "mean": 19.8,
+        "sd": 0.07,
+        "per_seed": [
+          19.87,
+          19.73,
+          19.8
+        ]
+      },
+      "ood_L64": {
+        "mean": 18.93,
+        "sd": 0.04,
+        "per_seed": [
+          18.9,
+          18.98,
+          18.92
+        ]
+      },
+      "ood_L128": {
+        "mean": 18.52,
+        "sd": 0.08,
+        "per_seed": [
+          18.55,
+          18.43,
+          18.58
+        ]
+      },
+      "ood_L256": {
+        "mean": 17.7,
+        "sd": 0.42,
+        "per_seed": [
+          17.85,
+          17.23,
+          18.02
+        ]
+      },
+      "commutator_L64": {
+        "mean": 19.18,
+        "sd": 0.03,
+        "per_seed": [
+          19.19,
+          19.14,
+          19.2
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 17.84,
+        "sd": 0.27,
+        "per_seed": [
+          17.92,
+          17.53,
+          18.06
+        ]
+      },
+      "I2b_drop": {
+        "ood_L128": {
+          "mean": -4.62,
+          "ci95": [
+            -5.26,
+            -3.98
+          ],
+          "per_seed": [
+            -4.83,
+            -4.33,
+            -4.69
+          ]
+        },
+        "commutator_L64": {
+          "mean": -4.6,
+          "ci95": [
+            -4.96,
+            -4.24
+          ],
+          "per_seed": [
+            -4.74,
+            -4.45,
+            -4.61
+          ]
+        },
+        "closed_loop_L128": {
+          "mean": -3.5,
+          "ci95": [
+            -4.44,
+            -2.56
+          ],
+          "per_seed": [
+            -3.67,
+            -3.07,
+            -3.77
+          ]
+        }
+      }
+    },
+    "gauge_gdn_rolesplit_exp": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "id_L16": {
+        "mean": 19.67,
+        "sd": 0.1,
+        "per_seed": [
+          19.79,
+          19.6,
+          19.63
+        ]
+      },
+      "ood_L64": {
+        "mean": 18.79,
+        "sd": 0.14,
+        "per_seed": [
+          18.77,
+          18.67,
+          18.94
+        ]
+      },
+      "ood_L128": {
+        "mean": 18.47,
+        "sd": 0.15,
+        "per_seed": [
+          18.34,
+          18.44,
+          18.64
+        ]
+      },
+      "ood_L256": {
+        "mean": 17.86,
+        "sd": 0.3,
+        "per_seed": [
+          17.53,
+          17.95,
+          18.11
+        ]
+      },
+      "commutator_L64": {
+        "mean": 19.19,
+        "sd": 0.15,
+        "per_seed": [
+          19.33,
+          19.03,
+          19.21
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 17.93,
+        "sd": 0.31,
+        "per_seed": [
+          17.65,
+          17.88,
+          18.27
+        ]
+      },
+      "I2b_drop": {
+        "ood_L128": {
+          "mean": -4.8,
+          "ci95": [
+            -5.52,
+            -4.09
+          ],
+          "per_seed": [
+            -4.48,
+            -4.9,
+            -5.03
+          ]
+        },
+        "commutator_L64": {
+          "mean": -4.66,
+          "ci95": [
+            -5.34,
+            -3.98
+          ],
+          "per_seed": [
+            -4.5,
+            -4.51,
+            -4.98
+          ]
+        },
+        "closed_loop_L128": {
+          "mean": -3.9,
+          "ci95": [
+            -5.24,
+            -2.57
+          ],
+          "per_seed": [
+            -3.3,
+            -4.08,
+            -4.33
+          ]
+        }
+      }
+    },
+    "gauge_rope_exp": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "id_L16": {
+        "mean": 20.95,
+        "sd": 0.18,
+        "per_seed": [
+          20.8,
+          21.15,
+          20.9
+        ]
+      },
+      "ood_L64": {
+        "mean": 20.26,
+        "sd": 0.15,
+        "per_seed": [
+          20.17,
+          20.43,
+          20.18
+        ]
+      },
+      "ood_L128": {
+        "mean": 19.71,
+        "sd": 0.11,
+        "per_seed": [
+          19.65,
+          19.84,
+          19.65
+        ]
+      },
+      "ood_L256": {
+        "mean": 19.32,
+        "sd": 0.11,
+        "per_seed": [
+          19.35,
+          19.41,
+          19.19
+        ]
+      },
+      "commutator_L64": {
+        "mean": 20.51,
+        "sd": 0.19,
+        "per_seed": [
+          20.34,
+          20.71,
+          20.48
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 19.09,
+        "sd": 0.2,
+        "per_seed": [
+          19.2,
+          19.2,
+          18.86
+        ]
+      },
+      "I2b_drop": {
+        "ood_L128": {
+          "mean": -6.07,
+          "ci95": [
+            -6.28,
+            -5.86
+          ],
+          "per_seed": [
+            -5.98,
+            -6.15,
+            -6.08
+          ]
+        },
+        "commutator_L64": {
+          "mean": -5.99,
+          "ci95": [
+            -6.36,
+            -5.62
+          ],
+          "per_seed": [
+            -5.86,
+            -6.15,
+            -5.95
+          ]
+        },
+        "closed_loop_L128": {
+          "mean": -5.37,
+          "ci95": [
+            -5.71,
+            -5.04
+          ],
+          "per_seed": [
+            -5.47,
+            -5.43,
+            -5.22
+          ]
+        }
+      }
+    }
+  },
+  "paired_cis_df2": {
+    "v_exp_minus_gdn_pure": {
+      "ood_L128": {
+        "mean": 3.36,
+        "ci95": [
+          3.05,
+          3.67
+        ],
+        "per_seed": [
+          3.36,
+          3.24,
+          3.49
+        ]
+      },
+      "ood_L256": {
+        "mean": 2.7,
+        "ci95": [
+          1.63,
+          3.77
+        ],
+        "per_seed": [
+          2.87,
+          2.21,
+          3.02
+        ]
+      },
+      "commutator_L64": {
+        "mean": 2.88,
+        "ci95": [
+          2.44,
+          3.32
+        ],
+        "per_seed": [
+          2.69,
+          3.04,
+          2.91
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 3.1,
+        "ci95": [
+          2.34,
+          3.86
+        ],
+        "per_seed": [
+          3.25,
+          2.75,
+          3.3
+        ]
+      }
+    },
+    "v_exp_minus_deltaproduct2_pure": {
+      "ood_L128": {
+        "mean": 3.31,
+        "ci95": [
+          3.12,
+          3.5
+        ],
+        "per_seed": [
+          3.35,
+          3.22,
+          3.36
+        ]
+      },
+      "ood_L256": {
+        "mean": 2.66,
+        "ci95": [
+          1.54,
+          3.79
+        ],
+        "per_seed": [
+          2.84,
+          2.15,
+          3.0
+        ]
+      },
+      "commutator_L64": {
+        "mean": 2.71,
+        "ci95": [
+          1.91,
+          3.51
+        ],
+        "per_seed": [
+          2.37,
+          3.01,
+          2.75
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 3.21,
+        "ci95": [
+          2.03,
+          4.38
+        ],
+        "per_seed": [
+          3.47,
+          2.66,
+          3.49
+        ]
+      }
+    },
+    "v_exp_minus_sfda_abelian_qk": {
+      "ood_L128": {
+        "mean": 3.59,
+        "ci95": [
+          3.26,
+          3.92
+        ],
+        "per_seed": [
+          3.51,
+          3.51,
+          3.74
+        ]
+      },
+      "ood_L256": {
+        "mean": 2.93,
+        "ci95": [
+          1.84,
+          4.02
+        ],
+        "per_seed": [
+          3.14,
+          2.43,
+          3.23
+        ]
+      },
+      "commutator_L64": {
+        "mean": 3.35,
+        "ci95": [
+          2.72,
+          3.97
+        ],
+        "per_seed": [
+          3.06,
+          3.45,
+          3.53
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 3.28,
+        "ci95": [
+          2.31,
+          4.24
+        ],
+        "per_seed": [
+          3.52,
+          2.83,
+          3.48
+        ]
+      }
+    },
+    "v_exp_minus_gauge_gdn_qk_exp": {
+      "ood_L128": {
+        "mean": 1.66,
+        "ci95": [
+          1.36,
+          1.97
+        ],
+        "per_seed": [
+          1.69,
+          1.77,
+          1.53
+        ]
+      },
+      "ood_L256": {
+        "mean": 1.53,
+        "ci95": [
+          1.21,
+          1.86
+        ],
+        "per_seed": [
+          1.43,
+          1.49,
+          1.68
+        ]
+      },
+      "commutator_L64": {
+        "mean": 0.9,
+        "ci95": [
+          0.63,
+          1.18
+        ],
+        "per_seed": [
+          0.99,
+          0.94,
+          0.78
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": 2.12,
+        "ci95": [
+          1.18,
+          3.06
+        ],
+        "per_seed": [
+          1.73,
+          2.49,
+          2.14
+        ]
+      }
+    },
+    "v_exp_minus_gauge_gdn_rolesplit_exp": {
+      "ood_L128": {
+        "mean": 0.05,
+        "ci95": [
+          -0.31,
+          0.4
+        ],
+        "per_seed": [
+          0.21,
+          -0.01,
+          -0.06
+        ]
+      },
+      "ood_L256": {
+        "mean": -0.16,
+        "ci95": [
+          -1.46,
+          1.14
+        ],
+        "per_seed": [
+          0.32,
+          -0.72,
+          -0.09
+        ]
+      },
+      "commutator_L64": {
+        "mean": -0.01,
+        "ci95": [
+          -0.32,
+          0.3
+        ],
+        "per_seed": [
+          -0.14,
+          0.11,
+          -0.01
+        ]
+      },
+      "closed_loop_L128": {
+        "mean": -0.1,
+        "ci95": [
+          -0.9,
+          0.71
+        ],
+        "per_seed": [
+          0.27,
+          -0.35,
+          -0.21
+        ]
+      }
+    }
+  },
+  "runs": [
+    {
+      "arm": "sliding_window_softmax",
+      "seed": 0,
+      "input_mode": "symmetric_residual",
+      "params": 13071440,
+      "d_ff": 1360,
+      "steps": 3000,
+      "final_loss": 1.0545,
+      "elapsed_s": 73.6,
+      "metrics": {
+        "id_L16": {
+          "psnr": 15.26,
+          "ssim": 0.5041,
+          "cos": 0.3272
+        },
+        "ood_L64": {
+          "psnr": 14.52,
+          "ssim": 0.4893,
+          "cos": 0.1984
+        },
+        "ood_L128": {
+          "psnr": 14.1,
+          "ssim": 0.4872,
+          "cos": 0.141
+        },
+        "ood_L256": {
+          "psnr": 13.87,
+          "ssim": 0.4819,
+          "cos": 0.0723
+        },
+        "commutator_L64": {
+          "psnr": 14.84,
+          "ssim": 0.493,
+          "cos": 0.2712
+        },
+        "closed_loop_L128": {
+          "psnr": 13.79,
+          "ssim": 0.4825,
+          "cos": 0.0433
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "gdn_pure",
+      "seed": 0,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1360,
+      "steps": 3000,
+      "final_loss": 0.6548,
+      "elapsed_s": 132.4,
+      "metrics": {
+        "id_L16": {
+          "psnr": 18.23,
+          "ssim": 0.548,
+          "cos": 0.6431
+        },
+        "ood_L64": {
+          "psnr": 15.89,
+          "ssim": 0.5067,
+          "cos": 0.4011
+        },
+        "ood_L128": {
+          "psnr": 15.19,
+          "ssim": 0.5021,
+          "cos": 0.3117
+        },
+        "ood_L256": {
+          "psnr": 14.98,
+          "ssim": 0.4976,
+          "cos": 0.2604
+        },
+        "commutator_L64": {
+          "psnr": 16.5,
+          "ssim": 0.5147,
+          "cos": 0.4798
+        },
+        "closed_loop_L128": {
+          "psnr": 14.67,
+          "ssim": 0.5004,
+          "cos": 0.2393
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "deltaproduct2_pure",
+      "seed": 0,
+      "input_mode": "symmetric_residual",
+      "params": 13055152,
+      "d_ff": 1008,
+      "steps": 3000,
+      "final_loss": 0.6132,
+      "elapsed_s": 78.7,
+      "metrics": {
+        "id_L16": {
+          "psnr": 18.61,
+          "ssim": 0.5528,
+          "cos": 0.669
+        },
+        "ood_L64": {
+          "psnr": 16.17,
+          "ssim": 0.5095,
+          "cos": 0.4354
+        },
+        "ood_L128": {
+          "psnr": 15.2,
+          "ssim": 0.5002,
+          "cos": 0.3071
+        },
+        "ood_L256": {
+          "psnr": 15.01,
+          "ssim": 0.4961,
+          "cos": 0.2586
+        },
+        "commutator_L64": {
+          "psnr": 16.82,
+          "ssim": 0.5172,
+          "cos": 0.515
+        },
+        "closed_loop_L128": {
+          "psnr": 14.45,
+          "ssim": 0.4966,
+          "cos": 0.2031
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "sfda_abelian_qk",
+      "seed": 0,
+      "input_mode": "symmetric_residual",
+      "params": 13071504,
+      "d_ff": 1312,
+      "steps": 3000,
+      "final_loss": 0.722,
+      "elapsed_s": 82.7,
+      "metrics": {
+        "id_L16": {
+          "psnr": 17.54,
+          "ssim": 0.5365,
+          "cos": 0.5903
+        },
+        "ood_L64": {
+          "psnr": 15.64,
+          "ssim": 0.5032,
+          "cos": 0.3762
+        },
+        "ood_L128": {
+          "psnr": 15.04,
+          "ssim": 0.5015,
+          "cos": 0.2908
+        },
+        "ood_L256": {
+          "psnr": 14.71,
+          "ssim": 0.496,
+          "cos": 0.2056
+        },
+        "commutator_L64": {
+          "psnr": 16.13,
+          "ssim": 0.5094,
+          "cos": 0.4535
+        },
+        "closed_loop_L128": {
+          "psnr": 14.4,
+          "ssim": 0.4957,
+          "cos": 0.1404
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "gauge_gdn_qk_exp",
+      "seed": 0,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1232,
+      "steps": 3000,
+      "final_loss": 0.5141,
+      "elapsed_s": 82.0,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.33,
+          "ssim": 0.5654,
+          "cos": 0.7116
+        },
+        "ood_L64": {
+          "psnr": 17.66,
+          "ssim": 0.5318,
+          "cos": 0.5902
+        },
+        "ood_L128": {
+          "psnr": 16.86,
+          "ssim": 0.5212,
+          "cos": 0.5068
+        },
+        "ood_L256": {
+          "psnr": 16.42,
+          "ssim": 0.5108,
+          "cos": 0.4395
+        },
+        "commutator_L64": {
+          "psnr": 18.2,
+          "ssim": 0.5392,
+          "cos": 0.6452
+        },
+        "closed_loop_L128": {
+          "psnr": 16.19,
+          "ssim": 0.5109,
+          "cos": 0.4373
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 14.0,
+          "commutator_L64": 14.94,
+          "closed_loop_L128": 13.93
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 13.93,
+          "commutator_L64": 14.9,
+          "closed_loop_L128": 14.14
+        }
+      }
+    },
+    {
+      "arm": "gauge_gdn_v_exp",
+      "seed": 0,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1232,
+      "steps": 3000,
+      "final_loss": 0.4557,
+      "elapsed_s": 80.0,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.87,
+          "ssim": 0.5764,
+          "cos": 0.7447
+        },
+        "ood_L64": {
+          "psnr": 18.9,
+          "ssim": 0.5568,
+          "cos": 0.6854
+        },
+        "ood_L128": {
+          "psnr": 18.55,
+          "ssim": 0.5578,
+          "cos": 0.6652
+        },
+        "ood_L256": {
+          "psnr": 17.85,
+          "ssim": 0.5441,
+          "cos": 0.6144
+        },
+        "commutator_L64": {
+          "psnr": 19.19,
+          "ssim": 0.5599,
+          "cos": 0.7022
+        },
+        "closed_loop_L128": {
+          "psnr": 17.92,
+          "ssim": 0.5497,
+          "cos": 0.6182
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 13.72,
+          "commutator_L64": 14.45,
+          "closed_loop_L128": 14.25
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 11.5,
+          "commutator_L64": 12.08,
+          "closed_loop_L128": 12.57
+        }
+      }
+    },
+    {
+      "arm": "gauge_gdn_rolesplit_exp",
+      "seed": 0,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1264,
+      "steps": 3000,
+      "final_loss": 0.4651,
+      "elapsed_s": 91.7,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.79,
+          "ssim": 0.5736,
+          "cos": 0.7401
+        },
+        "ood_L64": {
+          "psnr": 18.77,
+          "ssim": 0.5522,
+          "cos": 0.6863
+        },
+        "ood_L128": {
+          "psnr": 18.34,
+          "ssim": 0.5485,
+          "cos": 0.6572
+        },
+        "ood_L256": {
+          "psnr": 17.53,
+          "ssim": 0.5324,
+          "cos": 0.5842
+        },
+        "commutator_L64": {
+          "psnr": 19.33,
+          "ssim": 0.5588,
+          "cos": 0.7249
+        },
+        "closed_loop_L128": {
+          "psnr": 17.65,
+          "ssim": 0.5399,
+          "cos": 0.5997
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 13.86,
+          "commutator_L64": 14.83,
+          "closed_loop_L128": 14.35
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 13.61,
+          "commutator_L64": 14.54,
+          "closed_loop_L128": 13.84
+        }
+      }
+    },
+    {
+      "arm": "gauge_rope_exp",
+      "seed": 0,
+      "input_mode": "symmetric_residual",
+      "params": 13071440,
+      "d_ff": 1264,
+      "steps": 3000,
+      "final_loss": 0.3832,
+      "elapsed_s": 74.7,
+      "metrics": {
+        "id_L16": {
+          "psnr": 20.8,
+          "ssim": 0.5901,
+          "cos": 0.802
+        },
+        "ood_L64": {
+          "psnr": 20.17,
+          "ssim": 0.5757,
+          "cos": 0.7819
+        },
+        "ood_L128": {
+          "psnr": 19.65,
+          "ssim": 0.5738,
+          "cos": 0.7581
+        },
+        "ood_L256": {
+          "psnr": 19.35,
+          "ssim": 0.5677,
+          "cos": 0.7392
+        },
+        "commutator_L64": {
+          "psnr": 20.34,
+          "ssim": 0.5759,
+          "cos": 0.7866
+        },
+        "closed_loop_L128": {
+          "psnr": 19.2,
+          "ssim": 0.5737,
+          "cos": 0.7316
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 13.67,
+          "commutator_L64": 14.48,
+          "closed_loop_L128": 13.73
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 14.48,
+          "commutator_L64": 14.67,
+          "closed_loop_L128": 14.91
+        }
+      }
+    },
+    {
+      "arm": "sliding_window_softmax",
+      "seed": 1,
+      "input_mode": "symmetric_residual",
+      "params": 13071440,
+      "d_ff": 1360,
+      "steps": 3000,
+      "final_loss": 0.9214,
+      "elapsed_s": 66.0,
+      "metrics": {
+        "id_L16": {
+          "psnr": 15.23,
+          "ssim": 0.5038,
+          "cos": 0.3326
+        },
+        "ood_L64": {
+          "psnr": 14.62,
+          "ssim": 0.4907,
+          "cos": 0.2257
+        },
+        "ood_L128": {
+          "psnr": 14.33,
+          "ssim": 0.493,
+          "cos": 0.1639
+        },
+        "ood_L256": {
+          "psnr": 14.27,
+          "ssim": 0.4916,
+          "cos": 0.1218
+        },
+        "commutator_L64": {
+          "psnr": 14.9,
+          "ssim": 0.4946,
+          "cos": 0.2806
+        },
+        "closed_loop_L128": {
+          "psnr": 14.18,
+          "ssim": 0.4933,
+          "cos": 0.0679
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "gdn_pure",
+      "seed": 1,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1360,
+      "steps": 3000,
+      "final_loss": 0.6124,
+      "elapsed_s": 71.3,
+      "metrics": {
+        "id_L16": {
+          "psnr": 18.16,
+          "ssim": 0.5461,
+          "cos": 0.6412
+        },
+        "ood_L64": {
+          "psnr": 15.79,
+          "ssim": 0.5056,
+          "cos": 0.3973
+        },
+        "ood_L128": {
+          "psnr": 15.19,
+          "ssim": 0.5036,
+          "cos": 0.3144
+        },
+        "ood_L256": {
+          "psnr": 15.02,
+          "ssim": 0.4995,
+          "cos": 0.2686
+        },
+        "commutator_L64": {
+          "psnr": 16.1,
+          "ssim": 0.5088,
+          "cos": 0.4347
+        },
+        "closed_loop_L128": {
+          "psnr": 14.78,
+          "ssim": 0.5023,
+          "cos": 0.2598
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "deltaproduct2_pure",
+      "seed": 1,
+      "input_mode": "symmetric_residual",
+      "params": 13055152,
+      "d_ff": 1008,
+      "steps": 3000,
+      "final_loss": 0.6114,
+      "elapsed_s": 76.9,
+      "metrics": {
+        "id_L16": {
+          "psnr": 18.24,
+          "ssim": 0.5479,
+          "cos": 0.6476
+        },
+        "ood_L64": {
+          "psnr": 15.85,
+          "ssim": 0.5056,
+          "cos": 0.4007
+        },
+        "ood_L128": {
+          "psnr": 15.21,
+          "ssim": 0.5041,
+          "cos": 0.3123
+        },
+        "ood_L256": {
+          "psnr": 15.08,
+          "ssim": 0.5012,
+          "cos": 0.2768
+        },
+        "commutator_L64": {
+          "psnr": 16.13,
+          "ssim": 0.5095,
+          "cos": 0.4333
+        },
+        "closed_loop_L128": {
+          "psnr": 14.87,
+          "ssim": 0.5057,
+          "cos": 0.2631
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "sfda_abelian_qk",
+      "seed": 1,
+      "input_mode": "symmetric_residual",
+      "params": 13071504,
+      "d_ff": 1312,
+      "steps": 3000,
+      "final_loss": 0.7211,
+      "elapsed_s": 79.7,
+      "metrics": {
+        "id_L16": {
+          "psnr": 17.05,
+          "ssim": 0.5272,
+          "cos": 0.5527
+        },
+        "ood_L64": {
+          "psnr": 15.38,
+          "ssim": 0.5005,
+          "cos": 0.3449
+        },
+        "ood_L128": {
+          "psnr": 14.92,
+          "ssim": 0.5005,
+          "cos": 0.2683
+        },
+        "ood_L256": {
+          "psnr": 14.8,
+          "ssim": 0.4988,
+          "cos": 0.222
+        },
+        "commutator_L64": {
+          "psnr": 15.69,
+          "ssim": 0.5044,
+          "cos": 0.3947
+        },
+        "closed_loop_L128": {
+          "psnr": 14.7,
+          "ssim": 0.5028,
+          "cos": 0.1919
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "gauge_gdn_qk_exp",
+      "seed": 1,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1232,
+      "steps": 3000,
+      "final_loss": 0.4849,
+      "elapsed_s": 78.6,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.34,
+          "ssim": 0.5666,
+          "cos": 0.7142
+        },
+        "ood_L64": {
+          "psnr": 17.73,
+          "ssim": 0.5325,
+          "cos": 0.5981
+        },
+        "ood_L128": {
+          "psnr": 16.66,
+          "ssim": 0.518,
+          "cos": 0.4903
+        },
+        "ood_L256": {
+          "psnr": 15.74,
+          "ssim": 0.5007,
+          "cos": 0.3623
+        },
+        "commutator_L64": {
+          "psnr": 18.2,
+          "ssim": 0.5393,
+          "cos": 0.6414
+        },
+        "closed_loop_L128": {
+          "psnr": 15.04,
+          "ssim": 0.4947,
+          "cos": 0.2946
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 14.14,
+          "commutator_L64": 14.8,
+          "closed_loop_L128": 14.32
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 13.53,
+          "commutator_L64": 14.19,
+          "closed_loop_L128": 13.46
+        }
+      }
+    },
+    {
+      "arm": "gauge_gdn_v_exp",
+      "seed": 1,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1232,
+      "steps": 3000,
+      "final_loss": 0.4213,
+      "elapsed_s": 79.1,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.73,
+          "ssim": 0.5721,
+          "cos": 0.7377
+        },
+        "ood_L64": {
+          "psnr": 18.98,
+          "ssim": 0.5577,
+          "cos": 0.6938
+        },
+        "ood_L128": {
+          "psnr": 18.43,
+          "ssim": 0.5523,
+          "cos": 0.6551
+        },
+        "ood_L256": {
+          "psnr": 17.23,
+          "ssim": 0.5326,
+          "cos": 0.5352
+        },
+        "commutator_L64": {
+          "psnr": 19.14,
+          "ssim": 0.5564,
+          "cos": 0.7088
+        },
+        "closed_loop_L128": {
+          "psnr": 17.53,
+          "ssim": 0.5427,
+          "cos": 0.5953
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 14.1,
+          "commutator_L64": 14.69,
+          "closed_loop_L128": 14.46
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 12.59,
+          "commutator_L64": 13.04,
+          "closed_loop_L128": 13.75
+        }
+      }
+    },
+    {
+      "arm": "gauge_gdn_rolesplit_exp",
+      "seed": 1,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1264,
+      "steps": 3000,
+      "final_loss": 0.4475,
+      "elapsed_s": 91.3,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.6,
+          "ssim": 0.5705,
+          "cos": 0.732
+        },
+        "ood_L64": {
+          "psnr": 18.67,
+          "ssim": 0.5498,
+          "cos": 0.675
+        },
+        "ood_L128": {
+          "psnr": 18.44,
+          "ssim": 0.553,
+          "cos": 0.6656
+        },
+        "ood_L256": {
+          "psnr": 17.95,
+          "ssim": 0.5427,
+          "cos": 0.6266
+        },
+        "commutator_L64": {
+          "psnr": 19.03,
+          "ssim": 0.5532,
+          "cos": 0.7044
+        },
+        "closed_loop_L128": {
+          "psnr": 17.88,
+          "ssim": 0.5477,
+          "cos": 0.6282
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 13.54,
+          "commutator_L64": 14.52,
+          "closed_loop_L128": 13.8
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 13.68,
+          "commutator_L64": 14.09,
+          "closed_loop_L128": 14.1
+        }
+      }
+    },
+    {
+      "arm": "gauge_rope_exp",
+      "seed": 1,
+      "input_mode": "symmetric_residual",
+      "params": 13071440,
+      "d_ff": 1264,
+      "steps": 3000,
+      "final_loss": 0.3069,
+      "elapsed_s": 71.5,
+      "metrics": {
+        "id_L16": {
+          "psnr": 21.15,
+          "ssim": 0.5952,
+          "cos": 0.8211
+        },
+        "ood_L64": {
+          "psnr": 20.43,
+          "ssim": 0.5816,
+          "cos": 0.7983
+        },
+        "ood_L128": {
+          "psnr": 19.84,
+          "ssim": 0.5774,
+          "cos": 0.7711
+        },
+        "ood_L256": {
+          "psnr": 19.41,
+          "ssim": 0.5697,
+          "cos": 0.7467
+        },
+        "commutator_L64": {
+          "psnr": 20.71,
+          "ssim": 0.5818,
+          "cos": 0.8074
+        },
+        "closed_loop_L128": {
+          "psnr": 19.2,
+          "ssim": 0.5733,
+          "cos": 0.7359
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 13.69,
+          "commutator_L64": 14.56,
+          "closed_loop_L128": 13.77
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 14.59,
+          "commutator_L64": 14.77,
+          "closed_loop_L128": 14.94
+        }
+      }
+    },
+    {
+      "arm": "sliding_window_softmax",
+      "seed": 2,
+      "input_mode": "symmetric_residual",
+      "params": 13071440,
+      "d_ff": 1360,
+      "steps": 3000,
+      "final_loss": 1.1321,
+      "elapsed_s": 66.5,
+      "metrics": {
+        "id_L16": {
+          "psnr": 15.23,
+          "ssim": 0.5044,
+          "cos": 0.3244
+        },
+        "ood_L64": {
+          "psnr": 14.55,
+          "ssim": 0.4908,
+          "cos": 0.2225
+        },
+        "ood_L128": {
+          "psnr": 14.32,
+          "ssim": 0.4949,
+          "cos": 0.1732
+        },
+        "ood_L256": {
+          "psnr": 14.27,
+          "ssim": 0.4932,
+          "cos": 0.1197
+        },
+        "commutator_L64": {
+          "psnr": 14.82,
+          "ssim": 0.4946,
+          "cos": 0.285
+        },
+        "closed_loop_L128": {
+          "psnr": 14.19,
+          "ssim": 0.4957,
+          "cos": 0.0548
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "gdn_pure",
+      "seed": 2,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1360,
+      "steps": 3000,
+      "final_loss": 0.7634,
+      "elapsed_s": 71.9,
+      "metrics": {
+        "id_L16": {
+          "psnr": 17.95,
+          "ssim": 0.5447,
+          "cos": 0.6263
+        },
+        "ood_L64": {
+          "psnr": 15.73,
+          "ssim": 0.5057,
+          "cos": 0.3922
+        },
+        "ood_L128": {
+          "psnr": 15.09,
+          "ssim": 0.5022,
+          "cos": 0.3093
+        },
+        "ood_L256": {
+          "psnr": 15.0,
+          "ssim": 0.4995,
+          "cos": 0.2713
+        },
+        "commutator_L64": {
+          "psnr": 16.29,
+          "ssim": 0.5108,
+          "cos": 0.4675
+        },
+        "closed_loop_L128": {
+          "psnr": 14.76,
+          "ssim": 0.5042,
+          "cos": 0.2474
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "deltaproduct2_pure",
+      "seed": 2,
+      "input_mode": "symmetric_residual",
+      "params": 13055152,
+      "d_ff": 1008,
+      "steps": 3000,
+      "final_loss": 0.6903,
+      "elapsed_s": 77.6,
+      "metrics": {
+        "id_L16": {
+          "psnr": 18.43,
+          "ssim": 0.5508,
+          "cos": 0.6541
+        },
+        "ood_L64": {
+          "psnr": 16.02,
+          "ssim": 0.5087,
+          "cos": 0.4181
+        },
+        "ood_L128": {
+          "psnr": 15.22,
+          "ssim": 0.5027,
+          "cos": 0.3189
+        },
+        "ood_L256": {
+          "psnr": 15.02,
+          "ssim": 0.4982,
+          "cos": 0.276
+        },
+        "commutator_L64": {
+          "psnr": 16.45,
+          "ssim": 0.5116,
+          "cos": 0.4705
+        },
+        "closed_loop_L128": {
+          "psnr": 14.57,
+          "ssim": 0.499,
+          "cos": 0.2333
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "sfda_abelian_qk",
+      "seed": 2,
+      "input_mode": "symmetric_residual",
+      "params": 13071504,
+      "d_ff": 1312,
+      "steps": 3000,
+      "final_loss": 0.9517,
+      "elapsed_s": 81.3,
+      "metrics": {
+        "id_L16": {
+          "psnr": 16.7,
+          "ssim": 0.5229,
+          "cos": 0.5219
+        },
+        "ood_L64": {
+          "psnr": 15.24,
+          "ssim": 0.4987,
+          "cos": 0.3334
+        },
+        "ood_L128": {
+          "psnr": 14.84,
+          "ssim": 0.4996,
+          "cos": 0.2743
+        },
+        "ood_L256": {
+          "psnr": 14.79,
+          "ssim": 0.4987,
+          "cos": 0.2534
+        },
+        "commutator_L64": {
+          "psnr": 15.67,
+          "ssim": 0.5034,
+          "cos": 0.3997
+        },
+        "closed_loop_L128": {
+          "psnr": 14.58,
+          "ssim": 0.5003,
+          "cos": 0.2231
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "gauge_gdn_qk_exp",
+      "seed": 2,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1232,
+      "steps": 3000,
+      "final_loss": 0.5573,
+      "elapsed_s": 78.4,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.32,
+          "ssim": 0.5659,
+          "cos": 0.7082
+        },
+        "ood_L64": {
+          "psnr": 17.74,
+          "ssim": 0.5337,
+          "cos": 0.607
+        },
+        "ood_L128": {
+          "psnr": 17.05,
+          "ssim": 0.5261,
+          "cos": 0.5383
+        },
+        "ood_L256": {
+          "psnr": 16.34,
+          "ssim": 0.5113,
+          "cos": 0.4502
+        },
+        "commutator_L64": {
+          "psnr": 18.42,
+          "ssim": 0.5442,
+          "cos": 0.6609
+        },
+        "closed_loop_L128": {
+          "psnr": 15.92,
+          "ssim": 0.5075,
+          "cos": 0.4089
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 14.08,
+          "commutator_L64": 14.97,
+          "closed_loop_L128": 14.32
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 14.2,
+          "commutator_L64": 15.07,
+          "closed_loop_L128": 14.73
+        }
+      }
+    },
+    {
+      "arm": "gauge_gdn_v_exp",
+      "seed": 2,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1232,
+      "steps": 3000,
+      "final_loss": 0.4936,
+      "elapsed_s": 78.4,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.8,
+          "ssim": 0.5741,
+          "cos": 0.7403
+        },
+        "ood_L64": {
+          "psnr": 18.92,
+          "ssim": 0.5548,
+          "cos": 0.6875
+        },
+        "ood_L128": {
+          "psnr": 18.58,
+          "ssim": 0.556,
+          "cos": 0.6679
+        },
+        "ood_L256": {
+          "psnr": 18.02,
+          "ssim": 0.5446,
+          "cos": 0.6166
+        },
+        "commutator_L64": {
+          "psnr": 19.2,
+          "ssim": 0.5586,
+          "cos": 0.7073
+        },
+        "closed_loop_L128": {
+          "psnr": 18.06,
+          "ssim": 0.5511,
+          "cos": 0.6332
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 13.89,
+          "commutator_L64": 14.59,
+          "closed_loop_L128": 14.29
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 12.51,
+          "commutator_L64": 12.9,
+          "closed_loop_L128": 13.37
+        }
+      }
+    },
+    {
+      "arm": "gauge_gdn_rolesplit_exp",
+      "seed": 2,
+      "input_mode": "symmetric_residual",
+      "params": 13104272,
+      "d_ff": 1264,
+      "steps": 3000,
+      "final_loss": 0.5109,
+      "elapsed_s": 91.1,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.63,
+          "ssim": 0.5717,
+          "cos": 0.7258
+        },
+        "ood_L64": {
+          "psnr": 18.94,
+          "ssim": 0.557,
+          "cos": 0.693
+        },
+        "ood_L128": {
+          "psnr": 18.64,
+          "ssim": 0.5578,
+          "cos": 0.6773
+        },
+        "ood_L256": {
+          "psnr": 18.11,
+          "ssim": 0.5461,
+          "cos": 0.6359
+        },
+        "commutator_L64": {
+          "psnr": 19.21,
+          "ssim": 0.5587,
+          "cos": 0.7096
+        },
+        "closed_loop_L128": {
+          "psnr": 18.27,
+          "ssim": 0.5571,
+          "cos": 0.6548
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 13.61,
+          "commutator_L64": 14.23,
+          "closed_loop_L128": 13.94
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 12.54,
+          "commutator_L64": 13.01,
+          "closed_loop_L128": 13.22
+        }
+      }
+    },
+    {
+      "arm": "gauge_rope_exp",
+      "seed": 2,
+      "input_mode": "symmetric_residual",
+      "params": 13071440,
+      "d_ff": 1264,
+      "steps": 3000,
+      "final_loss": 0.4093,
+      "elapsed_s": 71.7,
+      "metrics": {
+        "id_L16": {
+          "psnr": 20.9,
+          "ssim": 0.5905,
+          "cos": 0.8055
+        },
+        "ood_L64": {
+          "psnr": 20.18,
+          "ssim": 0.5765,
+          "cos": 0.7837
+        },
+        "ood_L128": {
+          "psnr": 19.65,
+          "ssim": 0.5742,
+          "cos": 0.7593
+        },
+        "ood_L256": {
+          "psnr": 19.19,
+          "ssim": 0.5638,
+          "cos": 0.7278
+        },
+        "commutator_L64": {
+          "psnr": 20.48,
+          "ssim": 0.5775,
+          "cos": 0.792
+        },
+        "closed_loop_L128": {
+          "psnr": 18.86,
+          "ssim": 0.5657,
+          "cos": 0.7121
+        }
+      },
+      "knockouts": {
+        "KO_abelianize_rank1": {
+          "ood_L128": 13.57,
+          "commutator_L64": 14.53,
+          "closed_loop_L128": 13.64
+        },
+        "KO_zero_gauge": {
+          "ood_L128": 14.45,
+          "commutator_L64": 14.67,
+          "closed_loop_L128": 14.9
+        }
+      }
+    }
+  ],
+  "symmetric_skip_sensitivity_s0": [
+    {
+      "arm": "gdn_pure",
+      "seed": 0,
+      "input_mode": "symmetric_skip",
+      "params": 13104276,
+      "d_ff": 1360,
+      "steps": 3000,
+      "final_loss": 0.6562,
+      "elapsed_s": 71.9,
+      "metrics": {
+        "id_L16": {
+          "psnr": 18.21,
+          "ssim": 0.5481,
+          "cos": 0.6435
+        },
+        "ood_L64": {
+          "psnr": 15.95,
+          "ssim": 0.5071,
+          "cos": 0.4122
+        },
+        "ood_L128": {
+          "psnr": 15.15,
+          "ssim": 0.5008,
+          "cos": 0.305
+        },
+        "ood_L256": {
+          "psnr": 14.85,
+          "ssim": 0.4941,
+          "cos": 0.2362
+        },
+        "commutator_L64": {
+          "psnr": 16.55,
+          "ssim": 0.5135,
+          "cos": 0.4888
+        },
+        "closed_loop_L128": {
+          "psnr": 14.48,
+          "ssim": 0.4962,
+          "cos": 0.2155
+        }
+      },
+      "knockouts": {}
+    },
+    {
+      "arm": "deltaproduct2_pure",
+      "seed": 0,
+      "input_mode": "symmetric_skip",
+      "params": 13055156,
+      "d_ff": 1008,
+      "steps": 3000,
+      "final_loss": 0.6103,
+      "elapsed_s": 77.4,
+      "metrics": {
+        "id_L16": {
+          "psnr": 18.59,
+          "ssim": 0.5531,
+          "cos": 0.6693
+        },
+        "ood_L64": {
+          "psnr": 16.16,
+          "ssim": 0.5102,
+          "cos": 0.4369
+        },
+        "ood_L128": {
+          "psnr": 15.2,
+          "ssim": 0.5001,
+          "cos": 0.3044
+        },
+        "ood_L256": {
+          "psnr": 15.03,
+          "ssim": 0.4957,
+          "cos": 0.258
+        },
+        "commutator_L64": {
+          "psnr": 16.85,
+          "ssim": 0.5175,
+          "cos": 0.513
+        },
+        "closed_loop_L128": {
+          "psnr": 14.41,
+          "ssim": 0.4941,
+          "cos": 0.183
+        }
+      },
+      "knockouts": {}
+    }
+  ],
+  "elapsed_s": 2139.7,
+  "est_cost_usd": 2.5498
+}
