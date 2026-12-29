@@ -19,7 +19,7 @@ from gauge_seq.quat_ops import (
     quat_to_rotmat,
     smooth_norm_clamp,
 )
-from gauge_seq.triton_quat import fast_quat_act_so3, fast_quat_exp_scan
+from gauge_seq.triton_quat import fast_quat_act_so3, fast_quat_act_so3_pair, fast_quat_exp_scan
 
 
 def test_quat_exp_exact_half_angle_convention():

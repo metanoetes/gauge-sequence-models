@@ -96,6 +96,89 @@ class DeltaProduct2Layer(nn.Module):
         return self.o_proj(out.transpose(1, 2).contiguous().view(B, T, D))
 
 
+class Mamba2SSDLayer(nn.Module):
+    """Parameter-matched scalar-decay Mamba-2 / SSD linear recurrence (`M_t = alpha_t M_{t-1} + v_t k_t^T`).
+
+    Runs via unmodified `fla.ops.simple_gla.chunk_simple_gla` on CUDA when installed, with exact
+    PyTorch fallback (identical O(1) matrix state, scalar decay, zero Householder delta overwrite).
+    """
+
+    def __init__(self, d_model: int, n_heads: int) -> None:
+        super().__init__()
+        self.n_heads = n_heads
+        self.d_head = d_model // n_heads
+        self.qkv = nn.Linear(d_model, 3 * d_model, bias=False)
+        self.alpha_proj = nn.Linear(d_model, n_heads, bias=True)
+        self.dt_proj = nn.Linear(d_model, n_heads, bias=True)
+        nn.init.constant_(self.alpha_proj.bias, 2.5)
+        nn.init.constant_(self.dt_proj.bias, -1.5)
+        self.o_proj = nn.Linear(d_model, d_model, bias=False)
+
+    def forward(self, x_norm: torch.Tensor, x_gauge: Optional[torch.Tensor] = None, use_fla: bool = True) -> torch.Tensor:
+        del x_gauge
+        B, T, D = x_norm.shape
+        q, k, v = self.qkv(x_norm).view(B, T, 3, self.n_heads, self.d_head).permute(2, 0, 3, 1, 4).unbind(dim=0)
+        q = F.normalize(F.silu(q), p=2.0, dim=-1, eps=1e-6)
+        k = F.normalize(F.silu(k), p=2.0, dim=-1, eps=1e-6)
+        v = F.silu(v)
+        log_alpha = -F.softplus(-self.alpha_proj(x_norm).transpose(1, 2).float())
+        dt = F.softplus(self.dt_proj(x_norm).transpose(1, 2).float()).unsqueeze(-1).to(v.dtype)
+        v_scaled = v * dt
+        if use_fla and q.is_cuda:
+            try:
+                from fla.ops.simple_gla import chunk_simple_gla
+
+                y, _ = chunk_simple_gla(
+                    q=q.transpose(1, 2).contiguous(),
+                    k=k.transpose(1, 2).contiguous(),
+                    v=v_scaled.transpose(1, 2).contiguous(),
+                    g=log_alpha.transpose(1, 2).contiguous(),
+                    scale=1.0,
+                )
+                return self.o_proj(y.contiguous().view(B, T, D))
+            except Exception:
+                pass
+        # Exact parallel SSD fallback: Y = (L * (Q K^T)) V where L_{ts} = exp(cs_t - cs_s) for t >= s
+        cs = torch.cumsum(log_alpha, dim=-1)  # (B, H, T)
+        diff = cs.unsqueeze(-1) - cs.unsqueeze(-2)  # (B, H, T, T)
+        causal = torch.tril(torch.ones((T, T), device=q.device, dtype=torch.bool))
+        decay = torch.where(causal, torch.exp(diff.clamp(max=0.0)), torch.zeros_like(diff))
+        scores = torch.matmul(q.float(), k.float().transpose(-1, -2)) * decay
+        y = torch.matmul(scores, v_scaled.float()).to(q.dtype)
+        return self.o_proj(y.transpose(1, 2).contiguous().view(B, T, D))
+
+
+class PreNormInputGDNLayer(nn.Module):
+    """Reviewer control: stock `gdn_pure` given explicit pre-norm residual `x_in` into gates & QKV bias."""
+
+    def __init__(self, d_model: int, n_heads: int) -> None:
+        super().__init__()
+        self.base = GaugeGDNLayer(d_model, n_heads, mode="plain")
+        self.prenorm_scale = nn.Linear(d_model, d_model, bias=False)
+        nn.init.normal_(self.prenorm_scale.weight, std=0.02)
+
+    def forward(self, x_norm: torch.Tensor, x_gauge: Optional[torch.Tensor] = None, use_fla: bool = True) -> torch.Tensor:
+        xg = x_norm if x_gauge is None else x_gauge
+        # Inject pre-norm residual features directly alongside RMSNorm output so ||d_omega|| is never warped
+        x_aug = x_norm + self.prenorm_scale(xg)
+        return self.base(x_aug, x_gauge=xg, use_fla=use_fla)
+
+
+class PreNormInputDeltaProduct2Layer(nn.Module):
+    """Reviewer control: stock `deltaproduct2_pure` given explicit pre-norm residual `x_in` alongside `x_norm`."""
+
+    def __init__(self, d_model: int, n_heads: int) -> None:
+        super().__init__()
+        self.base = DeltaProduct2Layer(d_model, n_heads)
+        self.prenorm_scale = nn.Linear(d_model, d_model, bias=False)
+        nn.init.normal_(self.prenorm_scale.weight, std=0.02)
+
+    def forward(self, x_norm: torch.Tensor, x_gauge: Optional[torch.Tensor] = None, use_fla: bool = True) -> torch.Tensor:
+        xg = x_norm if x_gauge is None else x_gauge
+        x_aug = x_norm + self.prenorm_scale(xg)
+        return self.base(x_aug, x_gauge=xg, use_fla=use_fla)
+
+
 def _build_mixer(arm: str, d_model: int, n_heads: int, window_size: int = 24) -> nn.Module:
     if arm == "sliding_window_softmax":
         return SlidingWindowSoftmaxLayer(d_model, n_heads, window_size=window_size)
@@ -103,6 +186,12 @@ def _build_mixer(arm: str, d_model: int, n_heads: int, window_size: int = 24) ->
         return GaugeGDNLayer(d_model, n_heads, mode="plain")
     if arm == "deltaproduct2_pure":
         return DeltaProduct2Layer(d_model, n_heads)
+    if arm == "mamba2_pure":
+        return Mamba2SSDLayer(d_model, n_heads)
+    if arm == "gdn_pure_prenorm":
+        return PreNormInputGDNLayer(d_model, n_heads)
+    if arm == "deltaproduct2_pure_prenorm":
+        return PreNormInputDeltaProduct2Layer(d_model, n_heads)
     if arm == "sfda_abelian_qk":
         return GaugeGDNLayer(d_model, n_heads, mode="so2_qk")
     if arm == "gauge_gdn_qk_exp":

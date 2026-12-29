@@ -15,7 +15,7 @@ Supports:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 import torch
 import torch.nn as nn
@@ -287,8 +287,15 @@ class GaugeGDNLayer(nn.Module):
 
         return self.o_proj(y.transpose(1, 2).contiguous().view(B, T, D))
 
-    def allocate_state(self, batch_size: int, device: torch.device, dtype: torch.dtype) -> GaugeGDNState:
-        M_tilde = torch.zeros((batch_size, self.n_heads, self.d_head, self.d_head), device=device, dtype=dtype)
+    def allocate_state(
+        self,
+        batch_size: int,
+        device: torch.device,
+        dtype: torch.dtype,
+        state_dtype: Optional[torch.dtype] = None,
+    ) -> GaugeGDNState:
+        m_dtype = dtype if state_dtype is None else state_dtype
+        M_tilde = torch.zeros((batch_size, self.n_heads, self.d_head, self.d_head), device=device, dtype=m_dtype)
         g_k = None
         g_v = None
         theta_k = None
@@ -334,25 +341,25 @@ class GaugeGDNLayer(nn.Module):
             v_t = v
         elif self.mode == "qk_only":
             assert state.g_k is not None
-            state.g_k = self._step_quat(self.omega_k_proj, xg, self.n_qk, state.g_k)
+            state.g_k = self._step_quat(self.omega_k_proj, xg, self.n_qk, state.g_k, side="k")
             q_t, k_t = fast_quat_act_so3_pair(state.g_k, q, k, conj=True)
             v_t = v
         elif self.mode == "v_only":
             assert state.g_v is not None
-            state.g_v = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v)
+            state.g_v = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v, side="v")
             q_t, k_t = q, k
             v_t = fast_quat_act_so3(state.g_v, v, conj=True)
         elif self.mode == "bimod":
             assert state.g_k is not None and state.g_v is not None
-            state.g_k = self._step_quat(self.omega_k_proj, xg, self.n_qk, state.g_k)
-            state.g_v = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v)
+            state.g_k = self._step_quat(self.omega_k_proj, xg, self.n_qk, state.g_k, side="k")
+            state.g_v = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v, side="v")
             q_t, k_t = fast_quat_act_so3_pair(state.g_k, q, k, conj=True)
             v_t = fast_quat_act_so3(state.g_v, v, conj=True)
         elif self.mode == "rolesplit":
             assert state.g_k is not None and state.g_v is not None
             nv, nqk = self.n_vault, self.n_qk
-            state.g_k = self._step_quat(self.omega_k_proj, xg, nqk, state.g_k)
-            state.g_v = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v)
+            state.g_k = self._step_quat(self.omega_k_proj, xg, nqk, state.g_k, side="k")
+            state.g_v = self._step_quat(self.omega_v_proj, xg, self.n_v, state.g_v, side="v")
             q_qk, k_qk = fast_quat_act_so3_pair(state.g_k, q[:, nv : nv + nqk], k[:, nv : nv + nqk], conj=True)
             v_vo = fast_quat_act_so3(state.g_v, v[:, nv + nqk :], conj=True)
             q_t = torch.cat([q[:, :nv], q_qk, q[:, nv + nqk :]], dim=1)
@@ -370,7 +377,7 @@ class GaugeGDNLayer(nn.Module):
         pred = torch.einsum("bhvk,bhk->bhv", M_prev, kt)
         M_new = M_prev + torch.einsum("bhv,bhk->bhvk", b * (vt - pred), kt)
         y_tilde = torch.einsum("bhvk,bhk->bhv", M_new, qt).unsqueeze(2).to(q_t.dtype)
-        state.M_tilde = M_new.to(state.M_tilde.dtype)
+        state.M_tilde.copy_(M_new.to(state.M_tilde.dtype))
 
         if self.mode in ("v_only", "bimod"):
             assert state.g_v is not None

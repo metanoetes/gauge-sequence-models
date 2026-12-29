@@ -131,6 +131,7 @@ def bench_decode_t1_h100() -> Dict[str, Any]:
                                 layer.step_decode(x_1, cache)
                             torch.cuda.synchronize()
                             ms = (time.perf_counter() - ts) * 1000.0 / n_rep
+                            del cache
                         else:
                             state = layer.allocate_state(B, device, dtype)
                             state_mb_1l = state.allocated_bytes() / (1024.0 * 1024.0)
@@ -143,6 +144,7 @@ def bench_decode_t1_h100() -> Dict[str, Any]:
                                 layer.step_decode(x_1, state)
                             torch.cuda.synchronize()
                             ms = (time.perf_counter() - ts) * 1000.0 / n_rep
+                            del state
                     peak_mb = torch.cuda.max_memory_allocated() / (1024.0 * 1024.0)
                     row = {
                         "arm": name,

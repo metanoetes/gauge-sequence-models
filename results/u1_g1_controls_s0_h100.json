@@ -1,0 +1,283 @@
+{
+  "experiment": "U1-G1_v11_controls_and_visuals_s0",
+  "selected_visual_episode": 0,
+  "selected_visual_steps": [
+    0,
+    16,
+    32,
+    64,
+    96,
+    112,
+    127
+  ],
+  "results_s0": {
+    "mamba2_pure": {
+      "arm": "mamba2_pure",
+      "seed": 0,
+      "params": 13104272,
+      "elapsed_s": 336.2,
+      "metrics": {
+        "id_L16": {
+          "psnr": 17.73,
+          "ssim": 0.5417,
+          "cos": 0.6022
+        },
+        "ood_L64": {
+          "psnr": 15.7,
+          "ssim": 0.5059,
+          "cos": 0.3844
+        },
+        "ood_L128": {
+          "psnr": 15.09,
+          "ssim": 0.5027,
+          "cos": 0.3041
+        },
+        "ood_L256": {
+          "psnr": 14.86,
+          "ssim": 0.4977,
+          "cos": 0.2369
+        },
+        "commutator_L64": {
+          "psnr": 16.04,
+          "ssim": 0.5082,
+          "cos": 0.4388
+        },
+        "closed_loop_L128": {
+          "psnr": 14.49,
+          "ssim": 0.4998,
+          "cos": 0.1968
+        }
+      }
+    },
+    "gdn_pure_prenorm": {
+      "arm": "gdn_pure_prenorm",
+      "seed": 0,
+      "params": 13071504,
+      "elapsed_s": 136.3,
+      "metrics": {
+        "id_L16": {
+          "psnr": 17.78,
+          "ssim": 0.5423,
+          "cos": 0.6099
+        },
+        "ood_L64": {
+          "psnr": 15.58,
+          "ssim": 0.504,
+          "cos": 0.3621
+        },
+        "ood_L128": {
+          "psnr": 14.8,
+          "ssim": 0.4996,
+          "cos": 0.2239
+        },
+        "ood_L256": {
+          "psnr": 14.37,
+          "ssim": 0.4918,
+          "cos": 0.1078
+        },
+        "commutator_L64": {
+          "psnr": 15.82,
+          "ssim": 0.5081,
+          "cos": 0.3939
+        },
+        "closed_loop_L128": {
+          "psnr": 13.99,
+          "ssim": 0.4897,
+          "cos": 0.0281
+        }
+      }
+    },
+    "deltaproduct2_pure_prenorm": {
+      "arm": "deltaproduct2_pure_prenorm",
+      "seed": 0,
+      "params": 13120688,
+      "elapsed_s": 82.3,
+      "metrics": {
+        "id_L16": {
+          "psnr": NaN,
+          "ssim": NaN,
+          "cos": NaN
+        },
+        "ood_L64": {
+          "psnr": NaN,
+          "ssim": NaN,
+          "cos": NaN
+        },
+        "ood_L128": {
+          "psnr": NaN,
+          "ssim": NaN,
+          "cos": NaN
+        },
+        "ood_L256": {
+          "psnr": NaN,
+          "ssim": NaN,
+          "cos": NaN
+        },
+        "commutator_L64": {
+          "psnr": NaN,
+          "ssim": NaN,
+          "cos": NaN
+        },
+        "closed_loop_L128": {
+          "psnr": NaN,
+          "ssim": NaN,
+          "cos": NaN
+        }
+      }
+    },
+    "gdn_pure": {
+      "arm": "gdn_pure",
+      "seed": 0,
+      "params": 13104272,
+      "elapsed_s": 71.9,
+      "metrics": {
+        "id_L16": {
+          "psnr": 18.23,
+          "ssim": 0.548,
+          "cos": 0.6431
+        },
+        "ood_L64": {
+          "psnr": 15.89,
+          "ssim": 0.5067,
+          "cos": 0.4011
+        },
+        "ood_L128": {
+          "psnr": 15.19,
+          "ssim": 0.5021,
+          "cos": 0.3117
+        },
+        "ood_L256": {
+          "psnr": 14.98,
+          "ssim": 0.4976,
+          "cos": 0.2604
+        },
+        "commutator_L64": {
+          "psnr": 16.5,
+          "ssim": 0.5147,
+          "cos": 0.4798
+        },
+        "closed_loop_L128": {
+          "psnr": 14.67,
+          "ssim": 0.5004,
+          "cos": 0.2393
+        }
+      }
+    },
+    "gauge_gdn_qk_exp": {
+      "arm": "gauge_gdn_qk_exp",
+      "seed": 0,
+      "params": 13104272,
+      "elapsed_s": 79.0,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.35,
+          "ssim": 0.5661,
+          "cos": 0.7177
+        },
+        "ood_L64": {
+          "psnr": 17.84,
+          "ssim": 0.536,
+          "cos": 0.6099
+        },
+        "ood_L128": {
+          "psnr": 17.15,
+          "ssim": 0.5271,
+          "cos": 0.5445
+        },
+        "ood_L256": {
+          "psnr": 16.5,
+          "ssim": 0.5133,
+          "cos": 0.4696
+        },
+        "commutator_L64": {
+          "psnr": 18.41,
+          "ssim": 0.5442,
+          "cos": 0.6626
+        },
+        "closed_loop_L128": {
+          "psnr": 16.34,
+          "ssim": 0.5136,
+          "cos": 0.4755
+        }
+      }
+    },
+    "gauge_gdn_v_exp": {
+      "arm": "gauge_gdn_v_exp",
+      "seed": 0,
+      "params": 13104272,
+      "elapsed_s": 79.3,
+      "metrics": {
+        "id_L16": {
+          "psnr": 19.87,
+          "ssim": 0.5764,
+          "cos": 0.7447
+        },
+        "ood_L64": {
+          "psnr": 18.9,
+          "ssim": 0.5568,
+          "cos": 0.6854
+        },
+        "ood_L128": {
+          "psnr": 18.55,
+          "ssim": 0.5578,
+          "cos": 0.6652
+        },
+        "ood_L256": {
+          "psnr": 17.85,
+          "ssim": 0.5441,
+          "cos": 0.6144
+        },
+        "commutator_L64": {
+          "psnr": 19.19,
+          "ssim": 0.5599,
+          "cos": 0.7022
+        },
+        "closed_loop_L128": {
+          "psnr": 17.92,
+          "ssim": 0.5497,
+          "cos": 0.6182
+        }
+      }
+    },
+    "gauge_rope_exp": {
+      "arm": "gauge_rope_exp",
+      "seed": 0,
+      "params": 13071440,
+      "elapsed_s": 74.5,
+      "metrics": {
+        "id_L16": {
+          "psnr": 21.1,
+          "ssim": 0.5946,
+          "cos": 0.818
+        },
+        "ood_L64": {
+          "psnr": 20.33,
+          "ssim": 0.5798,
+          "cos": 0.7937
+        },
+        "ood_L128": {
+          "psnr": 19.78,
+          "ssim": 0.5765,
+          "cos": 0.7677
+        },
+        "ood_L256": {
+          "psnr": 19.34,
+          "ssim": 0.5673,
+          "cos": 0.7405
+        },
+        "commutator_L64": {
+          "psnr": 20.56,
+          "ssim": 0.5798,
+          "cos": 0.8014
+        },
+        "closed_loop_L128": {
+          "psnr": 19.18,
+          "ssim": 0.574,
+          "cos": 0.7272
+        }
+      }
+    }
+  },
+  "elapsed_s": 864.0,
+  "est_cost_usd": 1.0296
+}

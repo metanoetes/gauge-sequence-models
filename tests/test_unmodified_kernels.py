@@ -14,6 +14,8 @@ from gauge_seq import (
     quat_act_so3,
     quat_exp,
 )
+from gauge_seq.softmax_gauge import StandardRoPELayer
+from gauge_seq.triton_quat import fast_quat_act_so3_pair
 
 
 def test_proposition1_exact_two_sided_gdn_reduction_fp64():
@@ -108,3 +110,61 @@ def test_exact_causality_softmax_and_linear():
             y1 = layer(x1)
             y2 = layer(x2)
         assert (y1[:, :7] - y2[:, :7]).abs().max().item() == 0.0
+
+
+def test_step_decode_dict_ko_u1_side_k_parity():
+    """Verify `GaugeGDNLayer.step_decode` uses `side='k'` for K-side under dict-based `ko_u1`."""
+    torch.manual_seed(17)
+    for mode in ("rolesplit", "bimod"):
+        layer = GaugeGDNLayer(d_model=64, n_heads=4, mode=mode).eval()
+        u1_k = F.normalize(torch.randn(1, layer.n_qk, 1, layer.b4, 3), dim=-1)
+        u1_v = F.normalize(torch.randn(1, layer.n_v, 1, layer.b4, 3), dim=-1)
+        layer.ko_mode = "abelianize_rank1"
+        layer.ko_u1 = {"k": u1_k, "v": u1_v}
+        x = torch.randn(2, 12, 64)
+        with torch.no_grad():
+            y_par = layer(x, use_fla=False)
+            state = layer.allocate_state(2, x.device, x.dtype, state_dtype=torch.float32)
+            y_dec = torch.cat([layer.step_decode(x[:, t : t + 1], state)[0] for t in range(12)], dim=1)
+        assert (y_par - y_dec).abs().max().item() < 1e-5
+
+
+def test_gqa_gauge_rope_and_fused_pair_parity():
+    """Verify `16:4`-style GQA `GaugeRoPELayer` parallel-vs-decode parity + fused Q+K pair VJP."""
+    torch.manual_seed(23)
+    layer = GaugeRoPELayer(d_model=64, n_heads=4, n_kv_heads=2, n_vault_heads=1, covariant_v=True).eval()
+    x = torch.randn(2, 14, 64)
+    with torch.no_grad():
+        y_par = layer(x)
+        cache = layer.allocate_cache(2, 20, x.device, x.dtype)
+        y_dec = torch.cat([layer.step_decode(x[:, t : t + 1], cache)[0] for t in range(14)], dim=1)
+    assert (y_par - y_dec).abs().max().item() < 1e-5
+
+    # StandardRoPELayer static decode smoke check
+    std = StandardRoPELayer(d_model=64, n_heads=4, n_kv_heads=2).eval()
+    c_std = std.allocate_cache(2, 8, x.device, x.dtype)
+    c_std.k_cache.zero_()
+    c_std.v_cache.zero_()
+    with torch.no_grad():
+        out_s = std.step_decode_static(x[:, :1], c_std.k_cache, c_std.v_cache, write_idx=3)
+    assert out_s.shape == (2, 1, 64)
+
+    # Fused Q+K pair matches independent calls in fwd + bwd
+    g = parallel_quat_scan(quat_exp(torch.randn(2, 2, 6, 4, 3, dtype=torch.float64) * 0.4)).requires_grad_(True)
+    q = torch.randn(2, 2, 6, 16, dtype=torch.float64, requires_grad=True)
+    k = torch.randn(2, 2, 6, 16, dtype=torch.float64, requires_grad=True)
+    yq, yk = fast_quat_act_so3_pair(g, q, k, conj=True)
+    (yq.pow(2).sum() + 0.7 * yk.pow(2).sum()).backward()
+    dg_p, dq_p, dk_p = g.grad.clone(), q.grad.clone(), k.grad.clone()
+
+    g2 = g.detach().clone().requires_grad_(True)
+    q2 = q.detach().clone().requires_grad_(True)
+    k2 = k.detach().clone().requires_grad_(True)
+    yq2 = quat_act_so3(g2, q2, conj=True)
+    yk2 = quat_act_so3(g2, k2, conj=True)
+    (yq2.pow(2).sum() + 0.7 * yk2.pow(2).sum()).backward()
+    assert (yq - yq2).abs().max().item() < 1e-13
+    assert (yk - yk2).abs().max().item() < 1e-13
+    assert (dg_p - g2.grad).abs().max().item() < 1e-13
+    assert (dq_p - q2.grad).abs().max().item() < 1e-13
+    assert (dk_p - k2.grad).abs().max().item() < 1e-13

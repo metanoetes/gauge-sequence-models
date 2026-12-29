@@ -346,6 +346,110 @@ if HAS_TRITON:
         tl.store(DX_ptr + base + 2, dy2 + 2.0 * (dt3 * g1 - dt1 * g3), mask=mask)
         tl.store(DX_ptr + base + 3, dy3 + 2.0 * (dt1 * g2 - dt2 * g1), mask=mask)
 
+    @triton.jit
+    def _quat_act_so3_pair_fwd_kernel(
+        G_ptr, Q_ptr, K_ptr, YQ_ptr, YK_ptr, N_BLOCKS_TOTAL, CONJ: tl.constexpr, BLOCK_N: tl.constexpr
+    ):
+        """Single-launch fused Q+K Rodrigues rotation loading holonomy `g` ONCE from HBM."""
+        offs = (tl.program_id(0).to(tl.int64) * BLOCK_N + tl.arange(0, BLOCK_N)).to(tl.int64)
+        mask = offs < N_BLOCKS_TOTAL
+        base = offs * 4
+        g0 = tl.load(G_ptr + base + 0, mask=mask, other=1.0).to(tl.float32)
+        g1 = tl.load(G_ptr + base + 1, mask=mask, other=0.0).to(tl.float32)
+        g2 = tl.load(G_ptr + base + 2, mask=mask, other=0.0).to(tl.float32)
+        g3 = tl.load(G_ptr + base + 3, mask=mask, other=0.0).to(tl.float32)
+        if CONJ:
+            g1, g2, g3 = -g1, -g2, -g3
+
+        q0 = tl.load(Q_ptr + base + 0, mask=mask, other=0.0).to(tl.float32)
+        q1 = tl.load(Q_ptr + base + 1, mask=mask, other=0.0).to(tl.float32)
+        q2 = tl.load(Q_ptr + base + 2, mask=mask, other=0.0).to(tl.float32)
+        q3 = tl.load(Q_ptr + base + 3, mask=mask, other=0.0).to(tl.float32)
+        tq1 = 2.0 * (g2 * q3 - g3 * q2)
+        tq2 = 2.0 * (g3 * q1 - g1 * q3)
+        tq3 = 2.0 * (g1 * q2 - g2 * q1)
+        tl.store(YQ_ptr + base + 0, q0, mask=mask)
+        tl.store(YQ_ptr + base + 1, q1 + g0 * tq1 + (g2 * tq3 - g3 * tq2), mask=mask)
+        tl.store(YQ_ptr + base + 2, q2 + g0 * tq2 + (g3 * tq1 - g1 * tq3), mask=mask)
+        tl.store(YQ_ptr + base + 3, q3 + g0 * tq3 + (g1 * tq2 - g2 * tq1), mask=mask)
+
+        k0 = tl.load(K_ptr + base + 0, mask=mask, other=0.0).to(tl.float32)
+        k1 = tl.load(K_ptr + base + 1, mask=mask, other=0.0).to(tl.float32)
+        k2 = tl.load(K_ptr + base + 2, mask=mask, other=0.0).to(tl.float32)
+        k3 = tl.load(K_ptr + base + 3, mask=mask, other=0.0).to(tl.float32)
+        tk1 = 2.0 * (g2 * k3 - g3 * k2)
+        tk2 = 2.0 * (g3 * k1 - g1 * k3)
+        tk3 = 2.0 * (g1 * k2 - g2 * k1)
+        tl.store(YK_ptr + base + 0, k0, mask=mask)
+        tl.store(YK_ptr + base + 1, k1 + g0 * tk1 + (g2 * tk3 - g3 * tk2), mask=mask)
+        tl.store(YK_ptr + base + 2, k2 + g0 * tk2 + (g3 * tk1 - g1 * tk3), mask=mask)
+        tl.store(YK_ptr + base + 3, k3 + g0 * tk3 + (g1 * tk2 - g2 * tk1), mask=mask)
+
+    @triton.jit
+    def _quat_act_so3_pair_bwd_kernel(
+        G_ptr, Q_ptr, K_ptr, DYQ_ptr, DYK_ptr, DG_ptr, DQ_ptr, DK_ptr, N_BLOCKS_TOTAL, CONJ: tl.constexpr, BLOCK_N: tl.constexpr
+    ):
+        """Single-launch fused Q+K Rodrigues VJP accumulating `dg = dg_q + dg_k` in registers."""
+        offs = (tl.program_id(0).to(tl.int64) * BLOCK_N + tl.arange(0, BLOCK_N)).to(tl.int64)
+        mask = offs < N_BLOCKS_TOTAL
+        base = offs * 4
+        g0 = tl.load(G_ptr + base + 0, mask=mask, other=1.0).to(tl.float32)
+        g1 = tl.load(G_ptr + base + 1, mask=mask, other=0.0).to(tl.float32)
+        g2 = tl.load(G_ptr + base + 2, mask=mask, other=0.0).to(tl.float32)
+        g3 = tl.load(G_ptr + base + 3, mask=mask, other=0.0).to(tl.float32)
+        if CONJ:
+            g1, g2, g3 = -g1, -g2, -g3
+
+        q1 = tl.load(Q_ptr + base + 1, mask=mask, other=0.0).to(tl.float32)
+        q2 = tl.load(Q_ptr + base + 2, mask=mask, other=0.0).to(tl.float32)
+        q3 = tl.load(Q_ptr + base + 3, mask=mask, other=0.0).to(tl.float32)
+        dyq0 = tl.load(DYQ_ptr + base + 0, mask=mask, other=0.0).to(tl.float32)
+        dyq1 = tl.load(DYQ_ptr + base + 1, mask=mask, other=0.0).to(tl.float32)
+        dyq2 = tl.load(DYQ_ptr + base + 2, mask=mask, other=0.0).to(tl.float32)
+        dyq3 = tl.load(DYQ_ptr + base + 3, mask=mask, other=0.0).to(tl.float32)
+        tq1 = 2.0 * (g2 * q3 - g3 * q2)
+        tq2 = 2.0 * (g3 * q1 - g1 * q3)
+        tq3 = 2.0 * (g1 * q2 - g2 * q1)
+        dtq1 = g0 * dyq1 + (dyq2 * g3 - dyq3 * g2)
+        dtq2 = g0 * dyq2 + (dyq3 * g1 - dyq1 * g3)
+        dtq3 = g0 * dyq3 + (dyq1 * g2 - dyq2 * g1)
+        dg0 = dyq1 * tq1 + dyq2 * tq2 + dyq3 * tq3
+        dg1 = (tq2 * dyq3 - tq3 * dyq2) + 2.0 * (q2 * dtq3 - q3 * dtq2)
+        dg2 = (tq3 * dyq1 - tq1 * dyq3) + 2.0 * (q3 * dtq1 - q1 * dtq3)
+        dg3 = (tq1 * dyq2 - tq2 * dyq1) + 2.0 * (q1 * dtq2 - q2 * dtq1)
+        tl.store(DQ_ptr + base + 0, dyq0, mask=mask)
+        tl.store(DQ_ptr + base + 1, dyq1 + 2.0 * (dtq2 * g3 - dtq3 * g2), mask=mask)
+        tl.store(DQ_ptr + base + 2, dyq2 + 2.0 * (dtq3 * g1 - dtq1 * g3), mask=mask)
+        tl.store(DQ_ptr + base + 3, dyq3 + 2.0 * (dtq1 * g2 - dtq2 * g1), mask=mask)
+
+        k1 = tl.load(K_ptr + base + 1, mask=mask, other=0.0).to(tl.float32)
+        k2 = tl.load(K_ptr + base + 2, mask=mask, other=0.0).to(tl.float32)
+        k3 = tl.load(K_ptr + base + 3, mask=mask, other=0.0).to(tl.float32)
+        dyk0 = tl.load(DYK_ptr + base + 0, mask=mask, other=0.0).to(tl.float32)
+        dyk1 = tl.load(DYK_ptr + base + 1, mask=mask, other=0.0).to(tl.float32)
+        dyk2 = tl.load(DYK_ptr + base + 2, mask=mask, other=0.0).to(tl.float32)
+        dyk3 = tl.load(DYK_ptr + base + 3, mask=mask, other=0.0).to(tl.float32)
+        tk1 = 2.0 * (g2 * k3 - g3 * k2)
+        tk2 = 2.0 * (g3 * k1 - g1 * k3)
+        tk3 = 2.0 * (g1 * k2 - g2 * k1)
+        dtk1 = g0 * dyk1 + (dyk2 * g3 - dyk3 * g2)
+        dtk2 = g0 * dyk2 + (dyk3 * g1 - dyk1 * g3)
+        dtk3 = g0 * dyk3 + (dyk1 * g2 - dyk2 * g1)
+        dg0 = dg0 + (dyk1 * tk1 + dyk2 * tk2 + dyk3 * tk3)
+        dg1 = dg1 + ((tk2 * dyk3 - tk3 * dyk2) + 2.0 * (k2 * dtk3 - k3 * dtk2))
+        dg2 = dg2 + ((tk3 * dyk1 - tk1 * dyk3) + 2.0 * (k3 * dtk1 - k1 * dtk3))
+        dg3 = dg3 + ((tk1 * dyk2 - tk2 * dyk1) + 2.0 * (k1 * dtk2 - k2 * dtk1))
+        if CONJ:
+            dg1, dg2, dg3 = -dg1, -dg2, -dg3
+        tl.store(DG_ptr + base + 0, dg0, mask=mask)
+        tl.store(DG_ptr + base + 1, dg1, mask=mask)
+        tl.store(DG_ptr + base + 2, dg2, mask=mask)
+        tl.store(DG_ptr + base + 3, dg3, mask=mask)
+        tl.store(DK_ptr + base + 0, dyk0, mask=mask)
+        tl.store(DK_ptr + base + 1, dyk1 + 2.0 * (dtk2 * g3 - dtk3 * g2), mask=mask)
+        tl.store(DK_ptr + base + 2, dyk2 + 2.0 * (dtk3 * g1 - dtk1 * g3), mask=mask)
+        tl.store(DK_ptr + base + 3, dyk3 + 2.0 * (dtk1 * g2 - dtk2 * g1), mask=mask)
+
 
 def _triton_u_scan_recursive(u_nct4: torch.Tensor) -> torch.Tensor:
     N, T, _ = u_nct4.shape
@@ -483,6 +587,54 @@ class _FusedQuatActSO3Fn(torch.autograd.Function):
         return dg, dx, None
 
 
+class _FusedQuatActSO3PairFn(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, g: torch.Tensor, q: torch.Tensor, k: torch.Tensor, conj: bool):
+        ctx.conj = conj
+        use_triton = (
+            HAS_TRITON
+            and g.is_cuda
+            and q.is_cuda
+            and k.is_cuda
+            and q.shape == k.shape
+            and q.dtype != torch.float64
+            and k.dtype != torch.float64
+            and g.dtype != torch.float64
+        )
+        ctx.use_triton = use_triton
+        if use_triton:
+            gc, qc, kc = g.contiguous(), q.contiguous(), k.contiguous()
+            yq = torch.empty_like(qc)
+            yk = torch.empty_like(kc)
+            n_blks = gc.numel() // 4
+            BLOCK_N = 256
+            _quat_act_so3_pair_fwd_kernel[((n_blks + BLOCK_N - 1) // BLOCK_N,)](
+                gc, qc, kc, yq, yk, N_BLOCKS_TOTAL=n_blks, CONJ=conj, BLOCK_N=BLOCK_N
+            )
+            ctx.save_for_backward(gc, qc, kc)
+            return yq, yk
+        ctx.save_for_backward(g, q, k)
+        return _rodrigues_act_pytorch(g, q, conj=conj), _rodrigues_act_pytorch(g, k, conj=conj)
+
+    @staticmethod
+    def backward(ctx, dyq: torch.Tensor, dyk: torch.Tensor):
+        g, q, k = ctx.saved_tensors
+        if ctx.use_triton:
+            dyqc, dykc = dyq.contiguous(), dyk.contiguous()
+            dg = torch.empty_like(g)
+            dq = torch.empty_like(q)
+            dk = torch.empty_like(k)
+            n_blks = g.numel() // 4
+            BLOCK_N = 256
+            _quat_act_so3_pair_bwd_kernel[((n_blks + BLOCK_N - 1) // BLOCK_N,)](
+                g, q, k, dyqc, dykc, dg, dq, dk, N_BLOCKS_TOTAL=n_blks, CONJ=ctx.conj, BLOCK_N=BLOCK_N
+            )
+            return dg, dq, dk, None
+        dg_q, dq = _rodrigues_act_bwd_pytorch(g, q, dyq, conj=ctx.conj)
+        dg_k, dk = _rodrigues_act_bwd_pytorch(g, k, dyk, conj=ctx.conj)
+        return dg_q + dg_k, dq, dk, None
+
+
 def fast_quat_exp_scan(omega: torch.Tensor, half_angle: bool = True) -> torch.Tensor:
     """Fused `quat_exp` + O(log T) causal left-product scan on `(B, H, T, B4, 3)` -> `(B, H, T, B4, 4)`."""
     return _FusedQuatExpScanFn.apply(omega, half_angle)
@@ -496,5 +648,5 @@ def fast_quat_act_so3(g: torch.Tensor, x: torch.Tensor, conj: bool = False) -> t
 def fast_quat_act_so3_pair(
     g: torch.Tensor, q: torch.Tensor, k: torch.Tensor, conj: bool = True
 ) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Rotate `(q, k)` by identical holonomy `g`."""
-    return fast_quat_act_so3(g, q, conj=conj), fast_quat_act_so3(g, k, conj=conj)
+    """Single-launch fused Q+K Rodrigues rotation loading holonomy `g` once from HBM."""
+    return _FusedQuatActSO3PairFn.apply(g, q, k, conj)
