@@ -4,6 +4,14 @@ type: software
 title: "Non-Abelian SO(3) Parallel Transport Inside Unmodified Attention and Linear Recurrence"
 version: "1.2.0"
 date-released: "2026-12-30"
+doi: "10.5281/zenodo.25788454"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25788454"
+    description: "Zenodo Concept DOI (resolves to all versions)"
+  - type: doi
+    value: "10.5281/zenodo.25788455"
+    description: "Zenodo Version DOI for v1.2.0"
 license: MIT
 authors:
   - family-names: "Wei"

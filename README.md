@@ -1,10 +1,12 @@
 # Non-Abelian Gauge Sequence Models (`gauge-sequence-models`)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25788454.svg)](https://doi.org/10.5281/zenodo.25788454) *(Concept DOI · `v1.2.0` Version DOI: [`10.5281/zenodo.25788455`](https://doi.org/10.5281/zenodo.25788455))*
+
 **Unified Flagship Repository — Unit A (`Gauge-RoPE` + `Gauge-GDN`, `v1.2.0`)**  
 **Author:** Peter Wei (`peterwei.org`)  
 **Paper:** [17-page Canonical Preprint (`paper/gauge_sequence_models.pdf`)](paper/gauge_sequence_models.pdf) ([LaTeX source](paper/main.tex) · [arXiv tarball](paper/arxiv_submission.tar.gz))  
 **Pre-Registrations:** [`PREREG_UNIFIED_V1.md`](PREREG_UNIFIED_V1.md) · [`PREREG_PHASE2_JMLR_CONTROLS.md`](PREREG_PHASE2_JMLR_CONTROLS.md) · **Provenance:** [`PROVENANCE.md`](PROVENANCE.md) · **Citation:** [`CITATION.cff`](CITATION.cff)  
-**Companion Abelian Repos:** Unit B [`helical-mrope`](https://github.com/metanoetes/helical-mrope) (`v2.1.3` + TMLR fresh-test revision, 2D+T video event-clock & physical KV eviction) · [`state-gated-rope`](https://github.com/metanoetes/state-gated-rope) (`v0.6.13`, 1D event-clock RoPE)
+**Companion Abelian Repos:** Unit B [`helical-mrope`](https://github.com/metanoetes/helical-mrope) (`v2.2.0`, DOI [`10.5281/zenodo.25788449`](https://doi.org/10.5281/zenodo.25788449), 2D+T video event-clock & physical KV eviction) · [`state-gated-rope`](https://github.com/metanoetes/state-gated-rope) (`v0.7.0`, DOI [`10.5281/zenodo.25788445`](https://doi.org/10.5281/zenodo.25788445), 1D event-clock RoPE)
 
 This repository unifies our two non-Abelian $SO(3)\oplus 1$ sequence-memory architectures under **one moving-frame conjugation**, **one fused 3-level Triton quaternion engine**, and **one 17-page canonical preprint**:
 
