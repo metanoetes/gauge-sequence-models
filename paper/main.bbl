@@ -19,6 +19,17 @@ Julien Brandoit, Arthur Fyon, Thomas Braipson, Thomas Clara, Fran{\c{c}}ois
 \newblock Length-independent state tracking under a parallel scan.
 \newblock {\em arXiv preprint arXiv:2609.32447}, 2026.
 
+\bibitem{cohen2018spherical}
+Taco~S. Cohen, Mario Geiger, Jonas K{\"o}hler, and Max Welling.
+\newblock Spherical {CNNs}.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2018.
+
+\bibitem{cohen2016gcnn}
+Taco~S. Cohen and Max Welling.
+\newblock Group equivariant convolutional networks.
+\newblock In {\em International Conference on Machine Learning (ICML)}, 2016.
+
 \bibitem{dao2024mamba2}
 Tri Dao and Albert Gu.
 \newblock Transformers are {SSM}s: Generalized models and efficient algorithms
@@ -42,6 +53,12 @@ Riccardo Grazzi, Julien Siems, J{\"o}rg K.~H. Franke, Arber Zela, Frank Hutter,
   eigenvalues.
 \newblock In {\em International Conference on Learning Representations (ICLR)},
   2025.
+
+\bibitem{hutchinson2021lietransformer}
+Michael~J. Hutchinson, Charline Le~Lan, Sheheryar Zaidi, Emilien Dupont,
+  Yee~Whye Teh, and Hyunjik Kim.
+\newblock {LieTransformer}: Equivariant self-attention for {Lie} groups.
+\newblock In {\em International Conference on Machine Learning (ICML)}, 2021.
 
 \bibitem{ji2025gaugeattention}
 Zhongping Ji.
@@ -118,7 +135,7 @@ Peter Wei.
 \newblock Helical state-gated rotary position embeddings: Event-driven phase
   transport inside unmodified {FlashAttention}.
 \newblock \url{https://github.com/metanoetes/state-gated-rope}, 2026.
-\newblock Release v0.6.12.
+\newblock Release v0.6.13.
 
 \bibitem{yang2025gateddeltanet}
 Songlin Yang, Jan Kautz, and Ali Hatamizadeh.

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Generate all 4 publication-grade vector/hybrid figures for Unit A (`gauge-sequence-models v1.1.1`)
+"""Generate all 4 publication-grade vector/hybrid figures for Unit A (`gauge-sequence-models v1.1.3`)
 directly from committed raw JSON/NPZ artifacts (zero hard-coded data for empirical plots).
 
 1. `fig1_unified_conjugation.pdf`: Shared SU(2) Triton engine -> O(T) FlashAttention & O(1) FLA GDN
    + Two-Sided Duality Reversal panel.
 2. `fig2_a5_dissociation_and_drift.pdf`: Native 4-panel causal readout dissociation & drift figure
-   read directly from provenance JSONs (`gauge-rope/results/v14..v16`) with non-overlapping Panel C
-   legend and harmonized `0.831 pp` dilution precision.
+   read directly from vendored in-repo JSONs (`results/carried_predecessors/gauge_rope/v14..v16`)
+   with non-overlapping Panel C legend and harmonized `0.832 pp` dilution precision.
 3. `fig3_panorama_pareto_and_strips.pdf`: 3-seed strictly symmetric 360-deg panorama horizon PSNR curves
    (`u1_g1_symmetric_panorama_h100.json`, plus Seed-0 controls) + native Matplotlib high-contrast
    closed-loop horizon strips (`u1_g1_v111_strips_data.npz`, including `AE_ORACLE` + per-frame PSNR).
@@ -32,8 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 FIG_DIR = ROOT / "paper" / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
-GAUGE_ROPE_RESULTS = ROOT.parent / "gauge-rope" / "results"
-GAUGE_ROPE_FIGS = ROOT.parent / "gauge-rope" / "paper" / "figures"
+CARRIED_GAUGE_ROPE = RESULTS / "carried_predecessors" / "gauge_rope"
 
 plt.rcParams.update({
     "font.family": "serif",
@@ -165,8 +164,8 @@ def make_fig1_unified_conjugation() -> None:
     axR.set_ylabel("Unseen 360° RGB PSNR (dB $\\uparrow$)")
     axR.set_title("B. Two-Sided Duality Reversal in $O(1)$ Memory")
     axR.legend(loc="upper left", fontsize=6.6, frameon=True, framealpha=0.95)
-    axR.annotate("V-only & Role-Split\nbeat QK-only by\n+1.66 / +2.12 dB",
-                 xy=(4.0, 18.6), xytext=(1.55, 19.6), fontsize=6.7, fontweight="bold", color=C_TEAL,
+    axR.annotate("V-only beats QK-only\nby +1.66 / +2.12 dB\n(Role: +1.61 / +2.21)",
+                 xy=(4.0, 18.6), xytext=(1.50, 19.55), fontsize=6.5, fontweight="bold", color=C_TEAL,
                  bbox=dict(boxstyle="round,pad=0.22", fc="#ECFDF5", ec=C_TEAL, lw=0.75),
                  arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=0.95))
 
@@ -176,15 +175,13 @@ def make_fig1_unified_conjugation() -> None:
 
 
 def make_fig2_a5() -> None:
-    """Fig. 2: Native 4-panel causal readout dissociation & drift figure (clean Panel C legend + 0.831 pp)."""
-    v14_p = GAUGE_ROPE_RESULTS / "v14_stage1_causal_readout_and_drift.json"
-    v15_p = GAUGE_ROPE_RESULTS / "v15_stage1_causal_dilution_and_stabilization.json"
-    v16_p = GAUGE_ROPE_RESULTS / "v16_dilution_and_drift_fits.json"
-    if not (v14_p.exists() and v15_p.exists() and v16_p.exists()):
-        src = GAUGE_ROPE_FIGS / "fig2_causal_readout_and_drift.pdf"
-        if src.exists():
-            shutil.copy2(src, FIG_DIR / "fig2_a5_dissociation_and_drift.pdf")
-        return
+    """Fig. 2: Native 4-panel causal readout dissociation & drift figure from vendored in-repo JSONs."""
+    v14_p = CARRIED_GAUGE_ROPE / "v14_stage1_causal_readout_and_drift.json"
+    v15_p = CARRIED_GAUGE_ROPE / "v15_stage1_causal_dilution_and_stabilization.json"
+    v16_p = CARRIED_GAUGE_ROPE / "v16_dilution_and_drift_fits.json"
+    for p in (v14_p, v15_p, v16_p):
+        if not p.exists():
+            raise FileNotFoundError(f"Missing vendored predecessor JSON: {p}")
 
     v14 = json.loads(v14_p.read_text())
     v15 = json.loads(v15_p.read_text())

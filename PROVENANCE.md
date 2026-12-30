@@ -19,6 +19,10 @@ This unified repository consolidates the non-Abelian $SO(3)\oplus 1$ research li
   - 3-seed `v1.1` real 360° Poly Haven panoramas (`40` unseen scenes, `V-only` `18.51 / 18.15 / 18.11 dB`, `+3.13–3.54 dB` over non-$SO(3)$ baselines, `I2b` `-4.37` to `-4.93 dB`) — subsequently re-confirmed under strictly symmetric residual inputs (`zero x_embed skip bypass`, half-angle `quat_exp < 2.5 rad < π`) plus Seed-0 `Mamba-2/SSD` and gate-only pre-norm controls in `v1.1.0–v1.1.2` (`results/u1_g1_symmetric_panorama_h100.json`, `results/u1_g1_controls_s0_h100.json`, `results/u1_v111_surgical_closure_h100.json`).
 - **Pre-Registration SHA-256 Prefixes (Frozen at `v1.0-artifacts`):** `PREREG_P0` (`0dc96366`), `P0_v1.1` (`e555ec8d`), `P0_v1.2` (`36a03611`), `P1_PANORAMA` (`9dfd5256`), `P1_v1.1` (`8c30dfc4`), `P2_124M` (`abcaff29`), `P2_v1.1` (`077edb9f`).
 
-## 3. Sibling Abelian / Event-Clock Repos (Kept Separate by Design)
-- **`metanoetes/helical-mrope`** (`v2.1.2` + 52 HuggingFace artifacts) — Unit B (2D+T video event-clock & trainable patch-level physical KV eviction).
-- **`metanoetes/state-gated-rope`** (`v0.6.12`) — 1D Abelian text/speech foundation & `350M/1.2B` Chinchilla compute-grant vehicle.
+## 3. Vendored Predecessor JSONs & Explicit Gap-3 Scope Note (`v1.1.3`)
+- All `23` predecessor raw JSON artifacts underlying Abstract Law (1), Fig. 2, Table 1, Table 4, and §5(3) are vendored directly inside [`results/carried_predecessors/`](results/carried_predecessors/) (`17` from `gauge-rope v1.6.2`, `6` from `gauge-gdn v1.0.1`) with verified SHA-256 digests in [`results/carried_predecessors/SHA256SUMS.txt`](results/carried_predecessors/SHA256SUMS.txt), so `paper/generate_figures.py` and every paper table are 100% self-contained in a standalone clone.
+- **Explicit Pre-Registration Scope Note (`PREREG_UNIFIED_V1.md` Gap 3):** Table 4 retains the frozen predecessor `124M` negative-boundary runs candidly without executing optional Gap-3 Exp 3 (`~$4` follow-up controls), as the `124M` section reports a negative boundary rather than a positive headline claim.
+
+## 4. Sibling Abelian / Event-Clock Repos (Kept Separate by Design)
+- **`metanoetes/helical-mrope`** (`v2.1.3` + 52 HuggingFace checkpoints & 6 Stage 15B/16A local checkpoints) — Unit B (2D+T video event-clock & trainable patch-level physical KV eviction).
+- **`metanoetes/state-gated-rope`** (`v0.6.13`) — 1D Abelian text/speech foundation & `350M/1.2B` Chinchilla compute-grant vehicle.

@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+cuda = ["triton>=3.0", "flash-linear-attention"]
 dev = ["pytest>=8.0"]
 
 [tool.setuptools.packages.find]
