@@ -2,7 +2,7 @@
 
 **Unified Flagship Repository — Unit A (`Gauge-RoPE` + `Gauge-GDN`)**  
 **Author:** Peter Wei (`peterwei.org`)  
-**Papers:** [19-page JMLR Submission (`paper/jmlr/main_jmlr.pdf`)](paper/jmlr/main_jmlr.pdf) ([LaTeX source](paper/jmlr/main_jmlr.tex)) · [11-page Compact Manuscript (`paper/gauge_sequence_models.pdf`)](paper/gauge_sequence_models.pdf) ([LaTeX source](paper/main.tex))  
+**Papers:** [14-page Double-Blind TMLR Submission (`paper/tmlr/main_tmlr.pdf`)](paper/tmlr/main_tmlr.pdf) ([TMLR LaTeX](paper/tmlr/main_tmlr.tex)) · [19-page Single-Blind JMLR Version (`paper/jmlr/main_jmlr.pdf`)](paper/jmlr/main_jmlr.pdf) ([JMLR LaTeX](paper/jmlr/main_jmlr.tex)) · [11-page Compact Manuscript (`paper/gauge_sequence_models.pdf`)](paper/gauge_sequence_models.pdf) ([LaTeX source](paper/main.tex))  
 **Pre-Registrations:** [`PREREG_UNIFIED_V1.md`](PREREG_UNIFIED_V1.md) · [`PREREG_PHASE2_JMLR_CONTROLS.md`](PREREG_PHASE2_JMLR_CONTROLS.md) · **Provenance:** [`PROVENANCE.md`](PROVENANCE.md)  
 **Companion Abelian Repos:** Unit B [`helical-mrope`](https://github.com/metanoetes/helical-mrope) (`v2.1.3` + TMLR fresh-test revision, 2D+T video event-clock & physical KV eviction) · [`state-gated-rope`](https://github.com/metanoetes/state-gated-rope) (`v0.6.13`, 1D event-clock RoPE)
 
@@ -70,7 +70,8 @@ Executed under [`PREREG_PHASE2_JMLR_CONTROLS.md`](PREREG_PHASE2_JMLR_CONTROLS.md
 - `gauge_seq/panorama_symmetric.py` — Strictly symmetric 360° panorama world model (`symmetric_residual` and `symmetric_skip` modes, zero `x_embed` bypass, `0.0` blind-rollout GT leak).
 - `gauge_seq/pose_baseline.py` — Zero-learning causal $SO(3)$ pose integrator, multi-view pinhole RGB reprojection, geodesic latent 1-NN / k-NN retrieval, and 40-scene cluster-paired bootstrap CI engine.
 - `scripts/modal_closing_unit_a.py` & `scripts/modal_phase2_jmlr_controls.py` — Pre-registered Modal H100 runners.
-- `paper/jmlr/main_jmlr.tex` & `paper/jmlr/main_jmlr.pdf` — 19-page JMLR submission manuscript (`jmlr2e.sty`).
+- `paper/tmlr/main_tmlr.tex` & `paper/tmlr/main_tmlr.pdf` — 14-page double-blind TMLR submission manuscript (`tmlr.sty`).
+- `paper/jmlr/main_jmlr.tex` & `paper/jmlr/main_jmlr.pdf` — 19-page single-blind JMLR version (`jmlr2e.sty`).
 - `paper/main.tex` & `paper/gauge_sequence_models.pdf` — 11-page compact unified manuscript.
 
 ```bash

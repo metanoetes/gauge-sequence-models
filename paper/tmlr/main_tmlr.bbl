@@ -1,0 +1,200 @@
+\begin{thebibliography}{28}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Arora et~al.(2024)Arora, Eyuboglu, Timalsina, Johnson, Poli, Zou,
+  Rudra, and R{\'e}]{arora2023zoology}
+Simran Arora, Sabri Eyuboglu, Aman Timalsina, Isys Johnson, Michael Poli, James
+  Zou, Atri Rudra, and Christopher R{\'e}.
+\newblock Zoology: Measuring and improving recall in efficient language models.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2024.
+
+\bibitem[Barrington(1989)]{barrington1989bounded}
+David~A. Barrington.
+\newblock Bounded-width polynomial-size branching programs recognize exactly
+  those languages in $\mathrm{NC}^1$.
+\newblock \emph{Journal of Computer and System Sciences}, 38\penalty0
+  (1):\penalty0 150--164, 1989.
+
+\bibitem[Brandoit et~al.(2026)Brandoit, Fyon, Braipson, Clara, De~Geeter,
+  Sacr{\'e}, Ernst, and Drion]{brandoit2026nfsm}
+Julien Brandoit, Arthur Fyon, Thomas Braipson, Thomas Clara, Fran{\c{c}}ois
+  De~Geeter, Pierre Sacr{\'e}, Damien Ernst, and Guillaume Drion.
+\newblock Length-independent state tracking under a parallel scan.
+\newblock \emph{arXiv preprint arXiv:2609.32447}, 2026.
+
+\bibitem[Cohen \& Welling(2016)Cohen and Welling]{cohen2016gcnn}
+Taco~S. Cohen and Max Welling.
+\newblock Group equivariant convolutional networks.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2016.
+
+\bibitem[Cohen et~al.(2018)Cohen, Geiger, K{\"o}hler, and
+  Welling]{cohen2018spherical}
+Taco~S. Cohen, Mario Geiger, Jonas K{\"o}hler, and Max Welling.
+\newblock Spherical {CNNs}.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2018.
+
+\bibitem[Dao \& Gu(2024)Dao and Gu]{dao2024mamba2}
+Tri Dao and Albert Gu.
+\newblock Transformers are {SSM}s: Generalized models and efficient algorithms
+  through structured state space duality.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2024.
+
+\bibitem[Dekker(1971)]{dekker1971floating}
+Theodorus~Jozef Dekker.
+\newblock A floating-point technique for extending the available precision.
+\newblock \emph{Numerische Mathematik}, 18\penalty0 (3):\penalty0 224--242,
+  1971.
+
+\bibitem[Godavarti(2026)]{godavarti2026accumulated}
+Mahesh Godavarti.
+\newblock Why do accumulated transformations extrapolate?
+\newblock \emph{arXiv preprint arXiv:2606.24975}, 2026.
+
+\bibitem[Grazzi et~al.(2025)Grazzi, Siems, Franke, Zela, Hutter, and
+  Pontil]{grazzi2025unlocking}
+Riccardo Grazzi, Julien Siems, J{\"o}rg K.~H. Franke, Arber Zela, Frank Hutter,
+  and Massimiliano Pontil.
+\newblock Unlocking state-tracking in linear {RNN}s through negative
+  eigenvalues.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2025.
+
+\bibitem[Hutchinson et~al.(2021)Hutchinson, Le~Lan, Zaidi, Dupont, Teh, and
+  Kim]{hutchinson2021lietransformer}
+Michael~J. Hutchinson, Charline Le~Lan, Sheheryar Zaidi, Emilien Dupont,
+  Yee~Whye Teh, and Hyunjik Kim.
+\newblock {LieTransformer}: Equivariant self-attention for {Lie} groups.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2021.
+
+\bibitem[Ji(2025)]{ji2025gaugeattention}
+Zhongping Ji.
+\newblock {GaugeAttention}: Holonomic self-attention in curved space.
+\newblock \emph{arXiv preprint arXiv:2506.07405}, 2025.
+
+\bibitem[Jia(2026)]{jia2026liessm}
+Zeyu Jia.
+\newblock Non-commutative lie-algebraic state-space models: Finite-division
+  variety laws, semidirect cascades, and gradient saddle escape.
+\newblock \emph{arXiv preprint arXiv:2610.00329}, 2026.
+
+\bibitem[Libner et~al.(2026)Libner, van~de Geijn, Ecker, and
+  Weiler]{libner2026so3rope}
+Christian Libner, Chase van~de Geijn, Alexander~S. Ecker, and Maurice Weiler.
+\newblock {SO(3)-RoPE} for spherical transformers.
+\newblock In \emph{NeurIPS Workshop: Representations for the Physical
+  Sciences}, 2026.
+\newblock arXiv:2610.06229.
+
+\bibitem[Merrill et~al.(2024)Merrill, Petty, and
+  Sabharwal]{merrill2024illusion}
+William Merrill, Jackson Petty, and Ashish Sabharwal.
+\newblock The illusion of state in state-space models.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2024.
+
+\bibitem[Miyato et~al.(2024)Miyato, Jaeger, Welling, and Geiger]{miyato2024gta}
+Takeru Miyato, Bernhard Jaeger, Max Welling, and Andreas Geiger.
+\newblock {GTA}: A geometry-aware attention mechanism for multi-view
+  transformers.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2024.
+
+\bibitem[Nakanishi(2025)]{nakanishi2025ssmax}
+Ken~M. Nakanishi.
+\newblock Scalable-softmax is superior for attention.
+\newblock \emph{arXiv preprint arXiv:2501.19399}, 2025.
+
+\bibitem[Ostmeier et~al.(2025)Ostmeier, Axelrod, Varma, Moseley, Chaudhari, and
+  Langlotz]{ostmeier2024liere}
+Sophie Ostmeier, Brian Axelrod, Maya Varma, Michael~E. Moseley, Akshay~S.
+  Chaudhari, and Curtis Langlotz.
+\newblock {LieRE}: Lie rotational positional encodings.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2025.
+\newblock arXiv:2406.10322.
+
+\bibitem[Penedo et~al.(2024)Penedo, Kydl{\'i}{\v{c}}ek, Ben~Allal, Lozhkov,
+  Mitchell, Raffel, von Werra, and Wolf]{penedo2024fineweb}
+Guilherme Penedo, Hynek Kydl{\'i}{\v{c}}ek, Loubna Ben~Allal, Anton Lozhkov,
+  Margaret Mitchell, Colin Raffel, Leandro von Werra, and Thomas Wolf.
+\newblock The {FineWeb} datasets: Decanting the web for the finest text data at
+  scale.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)
+  Datasets and Benchmarks Track}, 2024.
+
+\bibitem[Rajpal et~al.(2026)Rajpal, Barker, Leimkuhler, Crowley, and
+  Gouk]{rajpal2026lostinrotation}
+Rajit Rajpal, Cameron Barker, Benedict Leimkuhler, Elliot Crowley, and Henry
+  Gouk.
+\newblock Lost in rotation: Video world models cannot track {SO(3)} state.
+\newblock \emph{arXiv preprint arXiv:2612.08128}, 2026.
+
+\bibitem[Shah et~al.(2024)Shah, Bikshandi, Zhang, Thakkar, Ramani, and
+  Dao]{shah2024flashattention3}
+Jay Shah, Ganesh Bikshandi, Ying Zhang, Vijay Thakkar, Pradeep Ramani, and Tri
+  Dao.
+\newblock {FlashAttention-3}: Fast and accurate attention with asynchrony and
+  low-precision.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2024.
+
+\bibitem[Siems et~al.(2025)Siems, Carstensen, Zela, Hutter, Pontil, and
+  Grazzi]{siems2025deltaproduct}
+Julien Siems, Timur Carstensen, Arber Zela, Frank Hutter, Massimiliano Pontil,
+  and Riccardo Grazzi.
+\newblock {DeltaProduct}: Improving state-tracking in linear {RNN}s via
+  householder products.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2025.
+
+\bibitem[Su et~al.(2024)Su, Ahmed, Lu, Pan, Wen, and Liu]{su2024roformer}
+Jianlin Su, Murtadha Ahmed, Yu~Lu, Shengfeng Pan, Bo~Wen, and Yunfeng Liu.
+\newblock {RoFormer}: Enhanced transformer with rotary position embedding.
+\newblock \emph{Neurocomputing}, 568:\penalty0 127063, 2024.
+
+\bibitem[Yang \& Zhang(2024)Yang and Zhang]{yang2024fla}
+Songlin Yang and Yu~Zhang.
+\newblock {FLA}: A triton-based library for hardware-efficient implementations
+  of linear attention mechanisms.
+\newblock \url{https://github.com/fla-org/flash-linear-attention}, 2024.
+
+\bibitem[Yang et~al.(2025{\natexlab{a}})Yang, Kautz, and
+  Hatamizadeh]{yang2025gateddeltanet}
+Songlin Yang, Jan Kautz, and Ali Hatamizadeh.
+\newblock Gated delta networks: Improving {Mamba2} with delta rule.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2025{\natexlab{a}}.
+
+\bibitem[Yang et~al.(2025{\natexlab{b}})Yang, Shen, Wen, Tan, Mishra, Ren,
+  Panda, and Kim]{yang2025path}
+Songlin Yang, Yikang Shen, Kaiyue Wen, Shawn Tan, Mayank Mishra, Liliang Ren,
+  Rameswar Panda, and Yoon Kim.
+\newblock {PaTH} attention: Position encoding via accumulating householder
+  transformations.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2025{\natexlab{b}}.
+\newblock arXiv:2505.16381.
+
+\bibitem[Yao \& Yang(2025)Yao and Yang]{yao2025geope}
+Yupu Yao and Bowen Yang.
+\newblock {GeoPE}: A unified geometric positional embedding for structured
+  tensors.
+\newblock \emph{arXiv preprint arXiv:2512.04963}, 2025.
+
+\bibitem[Zhang(2026)]{zhang2026sfda}
+Tiantian Zhang.
+\newblock Semidirect fourier delta attention: Phase-controlled delta memory
+  with constructive chunk-{WY} kernels.
+\newblock \emph{arXiv preprint arXiv:2607.11897}, 2026.
+
+\bibitem[Zhang \& Li(2026)Zhang and Li]{zhang2026cosets}
+Zhiyu Zhang and Yupeng Li.
+\newblock Tracking states or tracking cosets? an algebraic account of learned
+  state tracking.
+\newblock \emph{arXiv preprint arXiv:2609.29951}, 2026.
+
+\end{thebibliography}
