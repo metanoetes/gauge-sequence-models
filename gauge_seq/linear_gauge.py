@@ -8,7 +8,8 @@ Supports:
 - Parallel chunked forward via unmodified FLA on CUDA (exact PyTorch fallback on CPU/fp64).
 - Exact O(1) `T = 1` recurrent decode (`step_decode`) maintaining only fixed `(B, H, Dv, Dk)`
   matrix state + `(B, H, 1, B4, 4)` running holonomies, verified to `< 1e-5` parity vs. parallel forward.
-- Operating modes: `'plain'`, `'v_only'`, `'qk_only'`, `'bimod'`, `'rolesplit'`, `'so2_qk'`.
+- Operating modes: `'plain'`, `'v_only'`, `'qk_only'`, `'bimod'`, `'rolesplit'`, `'so2_qk'`,
+  `'so2_v_graded'`, `'so2_v_full'`.
 - Optional Slow-Alpha protection (`alpha_slow in [0.998, 1.0]`) against hybrid Alpha-Collapse Lockout.
 """
 
@@ -23,6 +24,7 @@ import torch.nn.functional as F
 
 from .quat_ops import (
     apply_ko_omega,
+    apply_so2_full,
     apply_so2_graded,
     deltaproduct2_recurrence,
     gated_deltanet_recurrence,
@@ -112,11 +114,12 @@ class GaugeGDNState:
     M_tilde: torch.Tensor                 # (B, H, Dh, Dh) reference-frame delta matrix
     g_k: Optional[torch.Tensor] = None    # (B, H_k, 1, B4, 4)
     g_v: Optional[torch.Tensor] = None    # (B, H_v, 1, B4, 4)
-    theta_k: Optional[torch.Tensor] = None  # (B, H, 1, B4) for SO(2)
+    theta_k: Optional[torch.Tensor] = None  # (B, H, 1, B4) for SO(2) QK
+    theta_v: Optional[torch.Tensor] = None  # (B, H, 1, B4 or Dh//2) for SO(2) V-only
 
     def allocated_bytes(self) -> int:
         total = self.M_tilde.element_size() * self.M_tilde.nelement()
-        for t in (self.g_k, self.g_v, self.theta_k):
+        for t in (self.g_k, self.g_v, self.theta_k, self.theta_v):
             if t is not None:
                 total += t.element_size() * t.nelement()
         return total
@@ -161,7 +164,7 @@ class GaugeGDNLayer(nn.Module):
             self.n_vault, self.n_qk, self.n_v = 0, 0, n_heads
         elif mode == "bimod":
             self.n_vault, self.n_qk, self.n_v = 0, n_heads, n_heads
-        elif mode in ("plain", "so2_qk"):
+        elif mode in ("plain", "so2_qk", "so2_v_graded", "so2_v_full"):
             self.n_vault, self.n_qk, self.n_v = n_heads, 0, 0
         else:
             raise ValueError(f"Unknown GaugeGDNLayer mode: {mode}")
@@ -182,6 +185,12 @@ class GaugeGDNLayer(nn.Module):
             # Algebraic 4*atan(w/2) phase step (non-saturating, avoids 2.5*tanh trap)
             self.theta_proj = nn.Linear(d_model, n_heads * self.b4, bias=False)
             nn.init.normal_(self.theta_proj.weight, std=0.02)
+        elif mode == "so2_v_graded":
+            self.theta_v_proj = nn.Linear(d_model, n_heads * self.b4, bias=False)
+            nn.init.normal_(self.theta_v_proj.weight, std=0.02)
+        elif mode == "so2_v_full":
+            self.theta_v_proj = nn.Linear(d_model, n_heads * (self.d_head // 2), bias=False)
+            nn.init.normal_(self.theta_v_proj.weight, std=0.02)
 
         self.o_proj = nn.Linear(d_model, d_model, bias=False)
         self.ko_mode: Optional[str] = None
@@ -230,6 +239,7 @@ class GaugeGDNLayer(nn.Module):
         log_alpha, beta = self._compute_gates(x_norm)
 
         g_v: Optional[torch.Tensor] = None
+        th_v: Optional[torch.Tensor] = None
         self._last_omega = {}
         if self.mode == "plain":
             q_t, k_t, v_t = q, k, v
@@ -239,6 +249,17 @@ class GaugeGDNLayer(nn.Module):
             q_t = apply_so2_graded(th, q, conj=True)
             k_t = apply_so2_graded(th, k, conj=True)
             v_t = v
+        elif self.mode == "so2_v_graded":
+            d_th = 4.0 * torch.atan(0.5 * self.theta_v_proj(xg).view(B, T, self.n_heads, self.b4).permute(0, 2, 1, 3).float())
+            th_v = torch.cumsum(d_th, dim=2)
+            q_t, k_t = q, k
+            v_t = apply_so2_graded(th_v, v, conj=True)
+        elif self.mode == "so2_v_full":
+            n_pairs = self.d_head // 2
+            d_th = 4.0 * torch.atan(0.5 * self.theta_v_proj(xg).view(B, T, self.n_heads, n_pairs).permute(0, 2, 1, 3).float())
+            th_v = torch.cumsum(d_th, dim=2)
+            q_t, k_t = q, k
+            v_t = apply_so2_full(th_v, v, conj=True)
         elif self.mode == "qk_only":
             wk = self._proj_omega(self.omega_k_proj, xg, self.n_qk, side="k")
             self._last_omega["k"] = wk.detach()
@@ -277,6 +298,12 @@ class GaugeGDNLayer(nn.Module):
         if self.mode in ("v_only", "bimod"):
             assert g_v is not None
             y = fast_quat_act_so3(g_v, y_tilde, conj=False)
+        elif self.mode == "so2_v_graded":
+            assert th_v is not None
+            y = apply_so2_graded(th_v, y_tilde, conj=False)
+        elif self.mode == "so2_v_full":
+            assert th_v is not None
+            y = apply_so2_full(th_v, y_tilde, conj=False)
         elif self.mode == "rolesplit":
             assert g_v is not None
             split_idx = self.n_vault + self.n_qk
@@ -299,6 +326,7 @@ class GaugeGDNLayer(nn.Module):
         g_k = None
         g_v = None
         theta_k = None
+        theta_v = None
         if self.n_qk > 0:
             g_k = torch.zeros((batch_size, self.n_qk, 1, self.b4, 4), device=device, dtype=torch.float32)
             g_k[..., 0] = 1.0
@@ -307,7 +335,11 @@ class GaugeGDNLayer(nn.Module):
             g_v[..., 0] = 1.0
         if self.mode == "so2_qk":
             theta_k = torch.zeros((batch_size, self.n_heads, 1, self.b4), device=device, dtype=torch.float32)
-        return GaugeGDNState(M_tilde=M_tilde, g_k=g_k, g_v=g_v, theta_k=theta_k)
+        elif self.mode == "so2_v_graded":
+            theta_v = torch.zeros((batch_size, self.n_heads, 1, self.b4), device=device, dtype=torch.float32)
+        elif self.mode == "so2_v_full":
+            theta_v = torch.zeros((batch_size, self.n_heads, 1, self.d_head // 2), device=device, dtype=torch.float32)
+        return GaugeGDNState(M_tilde=M_tilde, g_k=g_k, g_v=g_v, theta_k=theta_k, theta_v=theta_v)
 
     def _step_quat(self, proj: nn.Linear, xg_1: torch.Tensor, n_h: int, g_prev: torch.Tensor, side: str = "v") -> torch.Tensor:
         omega = self._proj_omega(proj, xg_1, n_h, side=side).float()
@@ -342,6 +374,25 @@ class GaugeGDNLayer(nn.Module):
             q_t = apply_so2_graded(state.theta_k, q, conj=True)
             k_t = apply_so2_graded(state.theta_k, k, conj=True)
             v_t = v
+        elif self.mode == "so2_v_graded":
+            assert state.theta_v is not None
+            d_th = 4.0 * torch.atan(0.5 * self.theta_v_proj(xg).view(B, 1, self.n_heads, self.b4).permute(0, 2, 1, 3).float())
+            if torch.is_grad_enabled():
+                state.theta_v = state.theta_v + d_th
+            else:
+                state.theta_v.add_(d_th)
+            q_t, k_t = q, k
+            v_t = apply_so2_graded(state.theta_v, v, conj=True)
+        elif self.mode == "so2_v_full":
+            assert state.theta_v is not None
+            n_pairs = self.d_head // 2
+            d_th = 4.0 * torch.atan(0.5 * self.theta_v_proj(xg).view(B, 1, self.n_heads, n_pairs).permute(0, 2, 1, 3).float())
+            if torch.is_grad_enabled():
+                state.theta_v = state.theta_v + d_th
+            else:
+                state.theta_v.add_(d_th)
+            q_t, k_t = q, k
+            v_t = apply_so2_full(state.theta_v, v, conj=True)
         elif self.mode == "qk_only":
             assert state.g_k is not None
             g_k_new = self._step_quat(self.omega_k_proj, xg, self.n_qk, state.g_k, side="k")
@@ -405,6 +456,12 @@ class GaugeGDNLayer(nn.Module):
         if self.mode in ("v_only", "bimod"):
             assert state.g_v is not None
             y = fast_quat_act_so3(state.g_v, y_tilde, conj=False)
+        elif self.mode == "so2_v_graded":
+            assert state.theta_v is not None
+            y = apply_so2_graded(state.theta_v, y_tilde, conj=False)
+        elif self.mode == "so2_v_full":
+            assert state.theta_v is not None
+            y = apply_so2_full(state.theta_v, y_tilde, conj=False)
         elif self.mode == "rolesplit":
             assert state.g_v is not None
             split_idx = self.n_vault + self.n_qk

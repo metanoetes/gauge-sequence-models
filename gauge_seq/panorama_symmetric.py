@@ -248,6 +248,10 @@ def _build_mixer(arm: str, d_model: int, n_heads: int, window_size: int = 24) ->
         return GatePreNormDeltaProduct2Layer(d_model, n_heads)
     if arm == "sfda_abelian_qk":
         return GaugeGDNLayer(d_model, n_heads, mode="so2_qk")
+    if arm == "so2_gdn_v_graded":
+        return GaugeGDNLayer(d_model, n_heads, mode="so2_v_graded")
+    if arm == "so2_gdn_v_full":
+        return GaugeGDNLayer(d_model, n_heads, mode="so2_v_full")
     if arm == "gauge_gdn_qk_exp":
         return GaugeGDNLayer(d_model, n_heads, mode="qk_only", step_map="exp", max_angle=2.5, half_angle=True)
     if arm == "gauge_gdn_v_exp":
@@ -327,6 +331,14 @@ def compute_matched_dff_16(
 class SymmetricPanoramaWorldModel(nn.Module):
     """Parameter-matched, strictly input-symmetric 360° Panorama World Model."""
 
+    PHASE2_CONTROL_ARMS: Tuple[str, ...] = (
+        "gdn_pure",
+        "so2_gdn_v_graded",
+        "so2_gdn_v_full",
+        "gauge_gdn_v_exp",
+        "gauge_gdn_rolesplit_exp",
+    )
+
     ALL_ARMS: Tuple[str, ...] = (
         "sliding_window_softmax",
         "gdn_pure",
@@ -391,7 +403,7 @@ class SymmetricPanoramaWorldModel(nn.Module):
                 continue
             if (
                 "omega_" in name
-                or "theta_proj" in name
+                or "theta_" in name
                 or "norm" in name
                 or "embed_gate" in name
                 or name.endswith(".bias")

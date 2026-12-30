@@ -194,16 +194,31 @@ def parallel_quat_scan(u: torch.Tensor) -> torch.Tensor:
 def apply_so2_graded(theta: torch.Tensor, x: torch.Tensor, conj: bool = False) -> torch.Tensor:
     """Graded 1+3 Abelian SO(2) control: preserves lanes (0, 3) and rotates (1, 2) by `theta`."""
     B, H, T, B4 = theta.shape
-    xv = x.view(B, H, T, B4, 4)
-    c = torch.cos(theta)
-    s = -torch.sin(theta) if conj else torch.sin(theta)
+    orig_dtype = x.dtype
+    xv = x.float().view(B, H, T, B4, 4)
+    c = torch.cos(theta.float())
+    s = -torch.sin(theta.float()) if conj else torch.sin(theta.float())
     x0 = xv[..., 0]
     x1 = xv[..., 1]
     x2 = xv[..., 2]
     x3 = xv[..., 3]
     y1 = c * x1 - s * x2
     y2 = s * x1 + c * x2
-    return torch.stack([x0, y1, y2, x3], dim=-1).view_as(x)
+    return torch.stack([x0, y1, y2, x3], dim=-1).view_as(x).to(orig_dtype)
+
+
+def apply_so2_full(theta: torch.Tensor, x: torch.Tensor, conj: bool = False) -> torch.Tensor:
+    """Full-rank maximal-torus Abelian SO(2)^{d_h/2} control: rotates ALL 2D pairs `(2j, 2j+1)`."""
+    B, H, T, n_pairs = theta.shape
+    orig_dtype = x.dtype
+    xv = x.float().view(B, H, T, n_pairs, 2)
+    c = torch.cos(theta.float())
+    s = -torch.sin(theta.float()) if conj else torch.sin(theta.float())
+    x0 = xv[..., 0]
+    x1 = xv[..., 1]
+    y0 = c * x0 - s * x1
+    y1 = s * x0 + c * x1
+    return torch.stack([y0, y1], dim=-1).view_as(x).to(orig_dtype)
 
 
 def apply_ko_omega(

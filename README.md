@@ -2,8 +2,9 @@
 
 **Unified Flagship Repository — Unit A (`Gauge-RoPE` + `Gauge-GDN`)**  
 **Author:** Peter Wei (`peterwei.org`)  
-**Paper:** [`paper/gauge_sequence_models.pdf`](paper/gauge_sequence_models.pdf) ([LaTeX source](paper/main.tex)) · **Pre-Registration:** [`PREREG_UNIFIED_V1.md`](PREREG_UNIFIED_V1.md) · **Provenance:** [`PROVENANCE.md`](PROVENANCE.md)  
-**Companion Abelian Repos:** Unit B [`helical-mrope`](https://github.com/metanoetes/helical-mrope) (`v2.1.3`, 2D+T video event-clock & physical KV eviction) · [`state-gated-rope`](https://github.com/metanoetes/state-gated-rope) (`v0.6.13`, 1D event-clock RoPE)
+**Papers:** [19-page JMLR Submission (`paper/jmlr/main_jmlr.pdf`)](paper/jmlr/main_jmlr.pdf) ([LaTeX source](paper/jmlr/main_jmlr.tex)) · [11-page Compact Manuscript (`paper/gauge_sequence_models.pdf`)](paper/gauge_sequence_models.pdf) ([LaTeX source](paper/main.tex))  
+**Pre-Registrations:** [`PREREG_UNIFIED_V1.md`](PREREG_UNIFIED_V1.md) · [`PREREG_PHASE2_JMLR_CONTROLS.md`](PREREG_PHASE2_JMLR_CONTROLS.md) · **Provenance:** [`PROVENANCE.md`](PROVENANCE.md)  
+**Companion Abelian Repos:** Unit B [`helical-mrope`](https://github.com/metanoetes/helical-mrope) (`v2.1.3` + TMLR fresh-test revision, 2D+T video event-clock & physical KV eviction) · [`state-gated-rope`](https://github.com/metanoetes/state-gated-rope) (`v0.6.13`, 1D event-clock RoPE)
 
 This repository unifies our two non-Abelian $SO(3)\oplus 1$ sequence-memory architectures under **one moving-frame conjugation**, **one fused 3-level Triton quaternion engine**, and **one 11-page flagship manuscript**:
 
@@ -32,6 +33,23 @@ Re-confirmed all `8` arms (`13.06M–13.10M` params, `0.376%` spread) across `3`
 - **Co-winning `O(1)` steerable hologram:** `V-only` and `Role-Split` tie statistically (`+0.05 [-0.31, +0.40]` `OOD128`, `-0.10 [-0.90, +0.71]` `Loop128`), beating `gdn_pure` by **`+3.36 dB` `[+3.05, +3.67]`** (`OOD128`) and **`+3.10 dB` `[+2.34, +3.86]`** (`Loop128`), beating `SFDA` by **`+3.59 / +3.28 dB`**, and beating `QK-only` across all 4 OOD splits (**`+1.66 dB` `[+1.36, +1.97]`** `OOD128`, **`+2.12 dB` `[+1.18, +3.06]`** `Loop128`). (`*`Note: `QK-only` `I2b` CI on `Loop128` is `[-3.45, +0.39]`, whereas `V-only` and `Role-Split` stay strictly negative on `3/3` seeds.)
 - **Seed-0 controls (`results/u1_g1_controls_s0_h100.json`, `results/u1_v111_surgical_closure_h100.json`):** `mamba2_pure` (SSD scalar-decay core, `15.09 / 14.49 dB`), zero-extra-parameter gate-only pre-norm controls `gdn_pure_gate_prenorm` (`14.81 / 14.34 dB`, `d_ff=1360`) and `deltaproduct2_pure_gate_prenorm` (`15.18 / 14.61 dB`, `d_ff=1008`, completely finite with zero instability), and `x_embed` skip controls (`-0.19` to `+0.06 dB` for `gdn_pure`).
 
+### 1b. Decisive JMLR Geometric Controls: Abelian $SO(2)$ Value-Only & Explicit Pose-Integrating Baselines
+Executed under [`PREREG_PHASE2_JMLR_CONTROLS.md`](PREREG_PHASE2_JMLR_CONTROLS.md) ([`results/phase2_jmlr_panorama_controls.json`](results/phase2_jmlr_panorama_controls.json), 3 seeds `{0,1,2}`, 40 unseen Poly Haven scenes, 128 eps/split, `40-scene` cluster-paired bootstrap 95% CIs on per-episode PSNR + 3-seed paired $t$-95% CIs on pooled PSNR):
+
+| Model / Control (`13.1M` learned, 3 seeds) | `ID16` | `OOD128` | `OOD256` | `Comm64` | `Loop128` | `V-only` $\Delta$ `OOD128 / Loop128` (40-scene CI) |
+|---|---:|---:|---:|---:|---:|---:|
+| `explicit_pose_reproj_rgb` *(hardcoded 3D pixel ceiling)* | `36.62` | `36.74` | `36.69` | `36.26` | `36.84` | *bypasses 512D AE (`26.0 dB` ceiling)* |
+| `explicit_pose_latent_1nn` *(causal $\hat{R}_t$, err `3.52e-6`)* | `15.79` | `14.42` | `14.22` | `15.66` | `20.28` | `+4.64 [+4.09,+5.19]` / `-1.57 [-2.17,-1.04]` |
+| `explicit_pose_latent_knn` *($\tau=0.25\text{ rad}$)* | `16.90` | `15.66` | `15.53` | `16.84` | `20.70` | `+3.24 [+2.68,+3.80]` / `-2.27 [-2.83,-1.81]` |
+| `gdn_pure` (stock FLA, re-run) | `18.11 ± .15` | `15.16 ± .06` | `15.00 ± .02` | `16.30 ± .20` | `14.74 ± .06` | `+3.56 [+2.83,+4.32]` / `+3.17 [+2.45,+3.93]` |
+| `so2_gdn_v_graded` (Abelian $1\oplus SO(2)\oplus 1$) | `18.81 ± .07` | `15.42 ± .04` | `15.13 ± .05` | `17.09 ± .04` | `14.56 ± .23` | `+3.38 [+2.67,+4.12]` / `+3.35 [+2.58,+4.12]` |
+| `so2_gdn_v_full` (Abelian $SO(2)^{d_h/2}$, **100% V dims**) | `18.77 ± .12` | `15.08 ± .07` | `14.52 ± .25` | `16.83 ± .16` | `13.91 ± .26` | `+3.73 [+2.99,+4.50]` / `+3.96 [+3.17,+4.82]` |
+| **`gauge_gdn_rolesplit_exp`** ($SO(3)$, re-run) | `19.70 ± .13` | `18.47 ± .12` | **`17.82 ± .39`** | **`19.18 ± .21`** | **`17.93 ± .32`** | *co-winner* (vs. `V-full`: `+3.67 / +4.05`) |
+| **`gauge_gdn_v_exp`** ($SO(3)$, re-run) | **`19.80 ± .07`** | **`18.52 ± .08`** | `17.70 ± .42` | **`19.18 ± .03`** | `17.84 ± .27` | — |
+
+- **Non-Abelian separation confirmed:** Even when rotating **100% of value dimensions** via commuting maximal-torus $SO(2)^{d_h/2}$ phases, `so2_gdn_v_full` degrades below plain `GDN` on `OOD256` (`-0.62 [-0.95,-0.36] dB`) and `Loop128` (`-0.79 [-1.26,-0.37] dB`), while non-Abelian `Gauge-GDN V-only` beats both Abelian $V$-only controls by **`+3.10 to +3.92 dB`** (3-seed paired $t$-CIs) / **`+3.35 to +3.96 dB`** (40-scene cluster-paired bootstrap CIs strictly `> +2.58 dB`).
+- **Continuous interpolation vs. exact pose lookup:** Learned `Gauge-GDN V-only` outperforms zero-learning exact pose-integrated latent `k-NN` by **`+2.38 to +4.64 dB`** across all novel intermediate-view splits (`OOD128: +3.24 [+2.68,+3.80]`), while exact pose lookup wins on exact prefix revisits (`Loop128: 20.70 vs. 17.84 dB`) and hardcoded multi-view RGB reprojection sets the non-AE pixel ceiling (`36.7 dB`).
+
 ### 2. Live H100 Fused Q+K Triton, True $SO(3)$ `64k` State Drift, & Captured `CUDAGraph` `T=1` Decode Frontier (`v1.1.3`)
 [`results/u1_g2_v2_gqa_cudagraph_h100.json`](results/u1_g2_v2_gqa_cudagraph_h100.json) & [`results/u1_v111_surgical_closure_h100.json`](results/u1_v111_surgical_closure_h100.json) (`d=2048, H_q=16, D_h=128, bf16`, production **`fp32`** recurrent state $\widetilde{M}$, `16:4` GQA `Standard RoPE` & `Gauge-RoPE` + `16:16` MHA):
 - **Single-Launch Fused Q+K Triton Parity & Speed:** `g_max_err = 1.27e-6`, `yq/yk_max_err = 7.85e-6 / 7.52e-6`, `dw/dq/dk_rel_err = 1.01e-6 / 7.71e-7 / 7.73e-7`; **`0.1971 ms` vs. `0.2314 ms` (`1.174×` faster)** than two separate launches.
@@ -50,10 +68,12 @@ Re-confirmed all `8` arms (`13.06M–13.10M` params, `0.376%` spread) across `3`
 - `gauge_seq/softmax_gauge.py` — `O(T)` `GaugeRoPELayer` with parallel SDPA + exact `T=1` cached KV decode.
 - `gauge_seq/linear_gauge.py` — `O(1)` `GaugeGDNLayer` wrapping unmodified FLA `chunk_gated_delta_rule` + exact `T=1` recurrent matrix-state decode.
 - `gauge_seq/panorama_symmetric.py` — Strictly symmetric 360° panorama world model (`symmetric_residual` and `symmetric_skip` modes, zero `x_embed` bypass, `0.0` blind-rollout GT leak).
-- `scripts/modal_closing_unit_a.py` — Pre-registered Modal H100 runner (`--exp decode` and `--exp panorama --seeds 0,1,2`).
-- `paper/main.tex` & `paper/gauge_sequence_models.pdf` — 11-page unified flagship manuscript.
+- `gauge_seq/pose_baseline.py` — Zero-learning causal $SO(3)$ pose integrator, multi-view pinhole RGB reprojection, geodesic latent 1-NN / k-NN retrieval, and 40-scene cluster-paired bootstrap CI engine.
+- `scripts/modal_closing_unit_a.py` & `scripts/modal_phase2_jmlr_controls.py` — Pre-registered Modal H100 runners.
+- `paper/jmlr/main_jmlr.tex` & `paper/jmlr/main_jmlr.pdf` — 19-page JMLR submission manuscript (`jmlr2e.sty`).
+- `paper/main.tex` & `paper/gauge_sequence_models.pdf` — 11-page compact unified manuscript.
 
 ```bash
-PYTHONPATH=. pytest -q tests/          # 38/38 unit tests passing
+PYTHONPATH=. pytest -q tests/          # 44/44 unit tests passing
 PYTHONPATH=. python3 scripts/quickstart.py
 ```
