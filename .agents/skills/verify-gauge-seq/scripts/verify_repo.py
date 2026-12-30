@@ -84,12 +84,12 @@ def gate_3_manuscript_and_blind(skip_pdf: bool = False) -> None:
     # Extract all \cite{...} keys in main.tex (excluding commented lines)
     uncommented = "\n".join(re.sub(r"(?<!\\)%.*$", "", ln) for ln in tex.splitlines())
     cited: set[str] = set()
-    for grp in re.findall(r"\\cite[a-zA-Z]*\{([^}]+)\}", uncommented):
+    for grp in re.findall(r"\\cite[a-zA-Z]*(?:\[[^\]]*\])*\{([^}]+)\}", uncommented):
         for key in grp.split(","):
             k = key.strip()
             if k:
                 cited.add(k)
-    bbl_keys = set(re.findall(r"\\bibitem\{([^}]+)\}", bbl))
+    bbl_keys = set(re.findall(r"\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}", bbl))
     missing = cited - bbl_keys
     extra = bbl_keys - cited
     assert not missing and not extra, f"main.tex <-> main.bbl mismatch! missing={missing}, extra={extra}"
@@ -110,6 +110,8 @@ def gate_3_manuscript_and_blind(skip_pdf: bool = False) -> None:
         pdir = ROOT / "paper"
         shutil.copy(pdir / "main.tex", td / "main.tex")
         shutil.copy(pdir / "references.bib", td / "references.bib")
+        shutil.copy(pdir / "tmlr.sty", td / "tmlr.sty")
+        shutil.copy(pdir / "tmlr.bst", td / "tmlr.bst")
         shutil.copytree(pdir / "figures", td / "figures")
         (td / "main.tex").write_text(tex.replace("\\anonymousfalse", "\\anonymoustrue", 1))
         res = _run([tectonic, "--keep-intermediates", "--keep-logs", "main.tex"], cwd=td, check=False)

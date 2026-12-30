@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate all 4 publication-grade vector/hybrid figures for Unit A (`gauge-sequence-models v1.1.3`)
+"""Generate all 4 publication-grade vector/hybrid figures for Unit A (`gauge-sequence-models v1.2.0`)
 directly from committed raw JSON/NPZ artifacts (zero hard-coded data for empirical plots).
 
 1. `fig1_unified_conjugation.pdf`: Shared SU(2) Triton engine -> O(T) FlashAttention & O(1) FLA GDN
@@ -17,7 +17,6 @@ directly from committed raw JSON/NPZ artifacts (zero hard-coded data for empiric
 from __future__ import annotations
 
 import json
-import shutil
 from pathlib import Path
 
 import matplotlib
@@ -37,7 +36,7 @@ CARRIED_GAUGE_ROPE = RESULTS / "carried_predecessors" / "gauge_rope"
 plt.rcParams.update({
     "font.family": "serif",
     "font.serif": ["DejaVu Serif", "Times New Roman", "Georgia"],
-    "mathtext.fontset": "dejavuserif",
+    "mathtext.fontset": "stix",
     "font.size": 9.0,
     "axes.titlesize": 9.6,
     "axes.titleweight": "bold",
@@ -108,7 +107,7 @@ def make_fig1_unified_conjugation() -> None:
          "$G_t = U_t G_{t-1}$ ($O(\\log T)$ scan)\n"
          "Exact $O(T)$ $\\mathfrak{su}(2)$ VJP (Prop. 3)\n"
          "18-FLOP Rodrigues + Fused Q+K",
-         "#F0FDFA", C_TEAL, "#0F172A", fs=6.2)
+         "#F0FDFA", C_TEAL, "#0F172A", fs=5.85)
 
     # Top branch: O(T) Gauge-RoPE
     _box(axL, 0.495, 0.56, 0.245, 0.28,
@@ -141,7 +140,7 @@ def make_fig1_unified_conjugation() -> None:
     # ---- Right: Two-Sided Duality Reversal Bar Comparison ----
     arms_r = [
         ("GDN\n(FLA)", "gdn_pure", C_SLATE),
-        ("SFDA\n$SO(2)$", "sfda_abelian_qk", C_PURPLE),
+        ("SFDA\nanalog", "sfda_abelian_qk", C_PURPLE),
         ("G-GDN\nQK-only", "gauge_gdn_qk_exp", C_ORANGE),
         ("G-GDN\nRole", "gauge_gdn_rolesplit_exp", C_EMERALD),
         ("G-GDN\nV-only", "gauge_gdn_v_exp", C_TEAL),
@@ -260,11 +259,15 @@ def make_fig2_a5() -> None:
         ax2.bar(xpos, means, width=bwb, color=col, edgecolor="#1E293B", lw=0.5, label=lbl, alpha=0.90)
         for bi, (x0, m0, ps) in enumerate(zip(xpos, means, pseeds)):
             ax2.scatter(np.full(3, x0) + np.array([-0.03, 0.0, 0.03]), ps, color="#0F172A", s=7.5, zorder=5)
-            if bi in (0, 1, 3):
+            if bi in (0, 1, 2, 3):
                 y_txt = max(ps) + 2.2 if m0 > 5 else m0 + 3.0
                 if bi == 0 and ii == 1:
                     y_txt += 5.0
                 elif bi == 1 and ii == 1:
+                    y_txt += 4.5
+                elif bi == 2 and ii == 0:
+                    y_txt += 1.5
+                elif bi == 2 and ii == 1:
                     y_txt += 4.5
                 txt = "100" if m0 >= 99.95 else f"{m0:.1f}"
                 ax2.text(x0, y_txt, txt, ha="center", va="bottom", fontsize=5.4, fontweight="bold", color="#0F172A")
@@ -320,7 +323,7 @@ def make_fig2_a5() -> None:
     ax3.set_yscale("log")
     ax3.set_xticks(lens_rw)
     ax3.set_xticklabels(["16", "48", "96", "192", "512", "1k", "2k", "4k"], fontsize=7.4)
-    ax3.set_ylim(0.11, 210)
+    ax3.set_ylim(0.055, 210)
     ax3.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20, 36, 72, 120])
     ax3.get_yaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
     ax3.set_xlabel("Sequence Length $L$ (log scale)")
@@ -363,9 +366,9 @@ def make_fig2_a5() -> None:
     )
     ax4.annotate(
         f"$\\alpha_{{\\mathrm{{START}}}}(L) = c/(c+L)$\n{max_err_dil:.3f} pp max err ($L{{=}}48..4\\mathrm{{k}}$)",
-        xy=(1024, 13.4), xytext=(1750, 56.0), fontsize=5.6, fontweight="bold", color=C_TWIN, ha="center",
+        xy=(1024, 13.4), xytext=(3900, 66.0), fontsize=5.4, fontweight="bold", color=C_TWIN, ha="right",
         bbox=dict(boxstyle="round,pad=0.20", facecolor="#F0F9FF", edgecolor=C_TWIN, lw=0.65),
-        arrowprops=dict(arrowstyle="->", color=C_TWIN, lw=0.9, connectionstyle="arc3,rad=-0.12"),
+        arrowprops=dict(arrowstyle="->", color=C_TWIN, lw=0.9, connectionstyle="arc3,rad=-0.16"),
     )
     ax4.set_xscale("log", base=2)
     ax4.set_xticks(lens_rw)
@@ -405,7 +408,7 @@ def make_fig3_panorama() -> None:
         ("gauge_gdn_qk_exp", "Gauge-GDN QK-only ($O(1)$)", C_ORANGE, "D", "-.", 1.8),
         ("deltaproduct2_pure", "DeltaProduct(2) ($O(1)$)", C_AMBER, "v", ":", 1.6),
         ("gdn_pure", "Stock FLA GDN ($O(1)$)", C_SLATE, "x", "--", 1.6),
-        ("sfda_abelian_qk", "SFDA $SO(2)$ ($O(1)$)", C_PURPLE, "P", ":", 1.5),
+        ("sfda_abelian_qk", "$SO(2)$ QK (SFDA analog)", C_PURPLE, "P", ":", 1.5),
     ]
     for arm, lbl, col, mk, ls, lw in series:
         ys = np.array([u1g1[arm][sp]["mean"] for sp in splits])
@@ -415,14 +418,14 @@ def make_fig3_panorama() -> None:
 
     if "mamba2_pure" in ctrl_s0:
         ym = [ctrl_s0["mamba2_pure"]["metrics"][sp]["psnr"] for sp in splits]
-        ax1.plot(xs, ym, color=C_RED, marker="*", ls=":", lw=1.4, ms=6.0, label="Mamba-2/SSD core (s0 ctrl)")
+        ax1.plot(xs, ym, color=C_RED, marker="*", ls=":", lw=1.4, ms=6.0, label="Mamba-2/SSD core (1-seed ctrl)")
 
     ax1.axvline(3.5, color="#94A3B8", ls=":", lw=1.0)
     ax1.set_xticks(xs)
     ax1.set_xticklabels(x_lbls, fontsize=8.2)
     ax1.set_ylim(13.9, 21.6)
     ax1.set_ylabel("Unseen 360° RGB PSNR (dB $\\uparrow$)")
-    ax1.set_title("(A) Strictly Symmetric 3-Seed Panorama World Models (40 Unseen Poly Haven Scenes, Half-Angle $<2.5$ rad)", pad=28)
+    ax1.set_title("(A) 3-Seed Panorama World Models (40 Unseen Poly Haven Scenes, Step Cap $<2.5$ rad)", pad=28)
     ax1.legend(loc="upper center", bbox_to_anchor=(0.5, 1.16), ncol=4, fontsize=6.8, frameon=True, framealpha=0.96, columnspacing=1.0)
 
     # Panel B: Native vector-labeled Matplotlib grid using Candidate 1 (ep=98, high-contrast outdoor sky/ground horizon)
@@ -468,7 +471,7 @@ def make_fig3_panorama() -> None:
     pos_top.set_xticks([])
     pos_top.set_yticks([])
     pos_top.set_title(
-        f"(B) Strictly Symmetric Closed-Loop Rollout ($L{{=}}128$, Unseen Scene ep={cand['ep_idx']}, Zero Visual Input After Prefix)",
+        f"(B) Matched Closed-Loop Rollout ($L{{=}}128$, Unseen Scene ep={cand['ep_idx']}, Zero Visual Input After Prefix)",
         fontsize=9.4, fontweight="bold", pad=18,
     )
 
@@ -536,14 +539,14 @@ def make_fig4_t1_decode() -> None:
     ax2.set_yscale("log")
     ax2.set_xticks([1024, 4096, 16384, 65536])
     ax2.set_xticklabels(["1k", "4k", "16k", "64k"])
-    ax2.set_ylim(0.3, 600)
+    ax2.set_ylim(0.28, 600)
     ax2.set_xlabel("Context Length $T_{\\mathrm{ctx}}$ ($B{=}32$, 24-Layer Projection)")
     ax2.set_ylabel("24-Layer KV Cache / State VRAM (GB)")
     ax2.set_title("(B) 24-Layer Serving State Footprint & True $SO(3)$ $64\\text{k}$ Drift")
     ax2.legend(loc="upper left", fontsize=6.6, frameon=True, framealpha=0.95)
     t64 = drift_prod["T65536"]
     t64s = drift_slow["T65536"]
-    ax2.text(0.98, 0.05,
+    ax2.text(0.98, 0.195,
              f"True $SO(3)$ 64k Drift vs. fp64:\n"
              f"Holonomy $g$: {t64['g_fp32_vs_fp64_max_abs']:.1e} (norm {t64['g_fp32_unit_norm_err']:.1e})\n"
              f"fp32 $M$: cos={t64['fp32_state_y_cos']:.6f} ($y$ rel {t64['fp32_state_y_rel_l2']:.1e})\n"

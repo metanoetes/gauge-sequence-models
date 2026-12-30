@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this software or manuscript, please cite it as below."
+type: software
+title: "Non-Abelian SO(3) Parallel Transport Inside Unmodified Attention and Linear Recurrence"
+version: "1.2.0"
+date-released: "2026-12-30"
+license: MIT
+authors:
+  - family-names: "Wei"
+    given-names: "Peter"
+    email: "contact@peterwei.org"
+    website: "https://peterwei.org"
+repository-code: "https://github.com/metanoetes/gauge-sequence-models"
+url: "https://peterwei.org"
+abstract: >-
+  Unified non-Abelian SO(3) + 1 parallel-transport sequence framework embedding
+  exact input-dependent quaternion parallel transport into 100% unmodified
+  softmax FlashAttention (Gauge-RoPE, O(T) write-once KV cache) and 100%
+  unmodified linear Gated DeltaNet (Gauge-GDN, O(1) conjugated matrix state via
+  flash-linear-attention) through one shared moving-frame conjugation and one
+  fused 3-level Triton quaternion engine. Includes pre-registered proofs,
+  causal representation-vs-readout interventions on A5, Abelian-SO(2) and
+  explicit-pose-controlled 360-degree panorama world models, live H100
+  CUDAGraph T=1 decode frontier benchmarks, and 124M language-modeling boundary
+  audits.
+keywords:
+  - "non-Abelian gauge transport"
+  - "SO(3)"
+  - "SU(2)"
+  - "quaternions"
+  - "parallel transport"
+  - "FlashAttention"
+  - "Gated DeltaNet"
+  - "linear attention"
+  - "state tracking"
+  - "360-degree world models"
+  - "Triton"
