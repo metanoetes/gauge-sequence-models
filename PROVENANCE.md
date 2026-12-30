@@ -6,9 +6,9 @@ This unified repository consolidates the non-Abelian $SO(3)\oplus 1$ research li
 - **GitHub URL:** `https://github.com/metanoetes/gauge-rope`
 - **Final Frozen Tag & Commit:** `v1.6.2` (`28be81ddbd372d5ea25003d4ad76a6aadd0ddcf8`, pushed `2026-12-29`)
 - **Carried Evidence:**
-  - Stage-1 causal representation-vs-readout double dissociation on $A_5$ (`186` matched 2-layer runs, `n = 3–5` seeds/arm): both `Gauge-RoPE` (`0.31°`) and `SO(3) Q/K-only` (`0.60°`) learn sub-degree $I_{60}$ irreps, yet `Q/K-only` collapses live (`1.3%`) while its pre-attention probe stays `100.0%` through `L = 512`, cross-swap into frozen `Gauge-RoPE` hits `99.7%`, and frozen-$\alpha$ `V`-ablation crashes `Gauge-RoPE` to `1.4%–2.5%`.
+  - Stage-1 causal representation-vs-readout double dissociation on $A_5$ (`186` matched 2-layer runs, `n = 3–5` seeds/arm): both `Gauge-RoPE` (`0.31°`) and `SO(3) Q/K-only` (`0.60°`) learn sub-degree $I_{60}$ irreps, yet `Q/K-only` collapses live (`1.6%` in `v14` 3-seed confirmation; `1.3%` in `v13` probe) while its pre-attention probe stays `100.0%` through `L = 512`, cross-swap into frozen `Gauge-RoPE` hits `99.7%`, and frozen-$\alpha$ `V`-ablation crashes `Gauge-RoPE` to `1.4%–2.5%`.
   - Joint $A_5+\text{MQAR}$ wedge (`0.962/0.804` vs. `PaTH` `0.093/0.040`, `GDN+NoPE` `0.108/0.054`, `DeltaProduct(2)+NoPE` `0.733/0.469` layer / `0.103/0.050` head).
-  - Stage-4 `1.25B` GQA H100 systems (`85.9%–92.5%` train, `88.0%–95.8%` symmetric fused `T=1` CUDAGraph decode, `0.0634°` drift / `4.0e-6` bwd err at `64k`, `0.999664` hybrid `124 FP8 + 4 BF16` KV).
+  - Stage-4 `1.2B` GQA H100 systems (`85.4%–92.5%` train across `T=1k–16k`, `88.0%–95.8%` symmetric fused `T=1` CUDAGraph decode, `0.0634°` drift / `4.0e-6` bwd err at `64k`, `0.999664` hybrid `124 FP8 + 4 BF16` KV).
 - **Retained as Boundary / Pruned From Main Narrative:** Exploratory Stage-3 real-BPE transfer (`0/3` seeds passing all four criteria) and task-specific `snap32`/`j=0` fixed-sink `4k` cures are kept strictly in the archived `gauge-rope v1.6.2` record rather than headlined in the unified manuscript.
 
 ## 2. Predecessor Repo B — `gauge-gdn` (`O(1)` Linear Gauge Gated DeltaNet)
@@ -16,9 +16,9 @@ This unified repository consolidates the non-Abelian $SO(3)\oplus 1$ research li
 - **Carried Evidence:**
   - Proposition 1 exact two-sided conjugation into 100% unmodified `fla.ops.gated_delta_rule.chunk_gated_delta_rule` (`4.774e-15` `fp64` memory error, `0.999984` `bf16` H100 cosine, `0.81–0.87×` stock FLA flat through `64k`).
   - 3-seed Phase-0 continuous 3D landmark loops (`1.64° ± 0.44°`, `0.9948 Ray@5°` at `12×`), discrete $A_5$ (`0.9863/0.9167`), and $180^\circ$ `a5_double_swap` (`0.9434/0.8027` via `quat_cayley2x2`), plus single-seed `A_5 ∪ S_5` hybrid double dissociation and `Alpha-Collapse Lockout` slow-$\alpha$ mitigation (`0.115 → 0.531`).
-  - 3-seed `v1.1` real 360° Poly Haven panoramas (`40` unseen scenes, `V-only` `18.51 / 18.15 / 18.11 dB`, `+3.13–3.54 dB` over non-$SO(3)$ baselines, `I2b` `-4.37` to `-4.93 dB`) — now queued for **strictly symmetric-input re-confirmation** in [`PREREG_UNIFIED_V1.md`](PREREG_UNIFIED_V1.md) to eliminate the `x_embed` skip asymmetry disclosed in `gauge-gdn v1.0.1`.
+  - 3-seed `v1.1` real 360° Poly Haven panoramas (`40` unseen scenes, `V-only` `18.51 / 18.15 / 18.11 dB`, `+3.13–3.54 dB` over non-$SO(3)$ baselines, `I2b` `-4.37` to `-4.93 dB`) — subsequently re-confirmed under strictly symmetric residual inputs (`zero x_embed skip bypass`, half-angle `quat_exp < 2.5 rad < π`) plus Seed-0 `Mamba-2/SSD` and gate-only pre-norm controls in `v1.1.0–v1.1.2` (`results/u1_g1_symmetric_panorama_h100.json`, `results/u1_g1_controls_s0_h100.json`, `results/u1_v111_surgical_closure_h100.json`).
 - **Pre-Registration SHA-256 Prefixes (Frozen at `v1.0-artifacts`):** `PREREG_P0` (`0dc96366`), `P0_v1.1` (`e555ec8d`), `P0_v1.2` (`36a03611`), `P1_PANORAMA` (`9dfd5256`), `P1_v1.1` (`8c30dfc4`), `P2_124M` (`abcaff29`), `P2_v1.1` (`077edb9f`).
 
 ## 3. Sibling Abelian / Event-Clock Repos (Kept Separate by Design)
-- **`metanoetes/helical-mrope`** (`v1.4.0`, `78a26b8` + 52 HuggingFace artifacts) — Unit B (2D+T video event-clock & trainable patch-level physical KV eviction).
-- **`metanoetes/state-gated-rope`** (`v0.6.9`, `2ae54fd`) — Frozen 1D Abelian text/speech tech report & `350M/1.2B` Chinchilla compute-grant vehicle.
+- **`metanoetes/helical-mrope`** (`v2.1.2` + 52 HuggingFace artifacts) — Unit B (2D+T video event-clock & trainable patch-level physical KV eviction).
+- **`metanoetes/state-gated-rope`** (`v0.6.12`) — 1D Abelian text/speech foundation & `350M/1.2B` Chinchilla compute-grant vehicle.
