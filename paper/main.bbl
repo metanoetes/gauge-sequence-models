@@ -83,6 +83,13 @@ William Merrill, Jackson Petty, and Ashish Sabharwal.
 \newblock The illusion of state in state-space models.
 \newblock In {\em International Conference on Machine Learning (ICML)}, 2024.
 
+\bibitem{miyato2024gta}
+Takeru Miyato, Bernhard Jaeger, Max Welling, and Andreas Geiger.
+\newblock {GTA}: A geometry-aware attention mechanism for multi-view
+  transformers.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2024.
+
 \bibitem{nakanishi2025ssmax}
 Ken~M. Nakanishi.
 \newblock Scalable-softmax is superior for attention.

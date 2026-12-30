@@ -39,7 +39,7 @@ Re-confirmed all `8` arms (`13.06M–13.10M` params, `0.376%` spread) across `3`
 - **Captured `CUDAGraph` `T=1` Decode Crossover:**
   - `B=1, T=64k`: `Gauge-GDN (V-only, fp32)` (`0.171 ms`, `0.024 GB`) edges `Gauge-RoPE 16:4 GQA` (`0.173 ms`, `3.000 GB`, `125×`) and `MHA` (`0.310 ms`, `12.000 GB`, `500×`).
   - `B=16, T=16k`: `Gauge-GDN (V-only)` (`0.233 ms`) already beats `Standard RoPE 16:4 GQA` (`0.239 ms`), `Gauge-RoPE GQA` (`0.334 ms`), and `MHA` (`0.853 ms`).
-  - `B=32, T=64k`: `Gauge-GDN (V-only)` hits **`0.313 ms/tok`** (`102.4k tok/s` 1L) = **`4.57×` faster** than `Standard RoPE 16:4 GQA` (`1.428 ms`), **`4.86×`** vs. `Gauge-RoPE GQA` (`1.520 ms`), and **`18.19×`** vs. `MHA` (`5.684 ms`), with **`127×` smaller state vs. GQA** (`0.756 GB` vs. `96.00 GB`) and **`508×` vs. MHA** (`384.00 GB`). `Role-Split` runs `0.428 ms` (`3.33× / 3.55× / 13.28×`).
+  - `B=32, T=64k`: `Gauge-GDN (V-only)` hits **`0.313 ms/tok`** (`102.4k tok/s` 1L) = **`4.57×` faster** than `Standard RoPE 16:4 GQA` (`1.428 ms`), **`4.86×`** vs. `Gauge-RoPE GQA` (`1.520 ms`), and **`18.19×`** vs. `MHA` (`5.684 ms`)—adding **`+49%` single-layer step latency over plain `fp32` `GDN` (`0.210 ms`)**—with **`127×` smaller projected 24-layer state vs. GQA** (`0.756 GB` vs. `96.00 GB`) and **`508×` vs. MHA** (`384.00 GB`). `Role-Split` runs `0.428 ms` (`3.33× / 3.55× / 13.28×`).
 
 ---
 
